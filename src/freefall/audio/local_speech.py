@@ -29,6 +29,8 @@ from typing import Callable, Iterable
 
 import httpx
 
+from .. import plugins
+
 RATE = 16_000
 THREADS = 4  # more is slower for Parakeet on the machines measured
 CHUNK = 1 << 20
@@ -170,8 +172,36 @@ MODELS = {
 DEFAULT = "parakeet:v3"
 
 
+def _coerce_model(value: object) -> LocalModel | None:
+    if isinstance(value, LocalModel):
+        return value
+    if isinstance(value, dict):
+        try:
+            return LocalModel(**value)
+        except TypeError:
+            return None
+    if callable(value):
+        try:
+            return _coerce_model(value())
+        except Exception:
+            return None
+    return None
+
+
+def models() -> dict[str, LocalModel]:
+    """Built-in speech models plus installed `freefall.speech_packs` plugins."""
+    out = dict(MODELS)
+    for name, value in plugins.load_group("freefall.speech_packs").items():
+        if name in out:
+            continue
+        model = _coerce_model(value)
+        if model is not None:
+            out[name] = model
+    return out
+
+
 def is_local(spec: str) -> bool:
-    return spec in MODELS
+    return spec in models()
 
 
 def models_root() -> Path:
@@ -184,7 +214,7 @@ def models_root() -> Path:
 
 
 def model_dir(spec: str) -> Path:
-    return models_root() / MODELS[spec].folder
+    return models_root() / models()[spec].folder
 
 
 def other_copies() -> list[Path]:
@@ -223,7 +253,7 @@ def problem(spec: str) -> str | None:
 def downloaded(exclude: str = "") -> str | None:
     """A speech model on this computer that can run now, other than `exclude`:
     push to talk's fallback when the configured speech-to-text cannot work."""
-    for spec in MODELS:
+    for spec in models():
         if spec != exclude and problem(spec) is None:
             return spec
     return None
@@ -233,7 +263,7 @@ def installed(spec: str) -> bool:
     """Sizes only: the hashes were checked when the files were written."""
     folder = model_dir(spec)
     return all(
-        (folder / n).is_file() and (folder / n).stat().st_size == size for n, (_, size, _) in MODELS[spec].files.items()
+        (folder / n).is_file() and (folder / n).stat().st_size == size for n, (_, size, _) in models()[spec].files.items()
     )
 
 
@@ -246,7 +276,7 @@ def install(
 ) -> Path:
     """Copy or download the model. A file appears under its name only after
     its hash matched, so a stopped download never looks installed."""
-    model = MODELS[spec]
+    model = models()[spec]
     folder = model_dir(spec)
     try:
         folder.mkdir(parents=True, exist_ok=True)
@@ -343,7 +373,7 @@ class Model:
         import onnx_asr
         import onnxruntime as ort
 
-        m = MODELS[spec]
+        m = models()[spec]
         opts = ort.SessionOptions()
         opts.intra_op_num_threads = min(THREADS, os.cpu_count() or 1)
         opts.log_severity_level = 3
@@ -362,7 +392,7 @@ class Model:
         if len(wave) < RATE // 10:
             return ""
         # The loaded model is shared. Override its default only for this utterance.
-        options = {"language": language_hint} if language_hint in MODELS[self.spec].languages else self.options
+        options = {"language": language_hint} if language_hint in models()[self.spec].languages else self.options
         return str(self.asr.recognize(wave, sample_rate=RATE, **options)).strip()
 
 

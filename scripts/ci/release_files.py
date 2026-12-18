@@ -11,11 +11,20 @@ images, logs, build leftovers) can reach a release.
 from __future__ import annotations
 
 import hashlib
+import os
 import sys
 from pathlib import Path
 
-INSTALLERS = ("Freefall-macOS.dmg", "Freefall-linux-x86_64.AppImage", "Freefall-windows-x64.msi")
-ALLOWED = frozenset(INSTALLERS + ("freefall.rb", "freefall-sbom.spdx.json", "SHA256SUMS"))
+# Packaging inputs: product name and asset names (environment overrides keep
+# the Freefall defaults).
+PRODUCT_NAME = os.environ.get("FREEFALL_PRODUCT_NAME") or "Freefall"
+DMG_NAME = os.environ.get("FREEFALL_DMG_NAME") or f"{PRODUCT_NAME}-macOS.dmg"
+APPIMAGE_NAME = os.environ.get("FREEFALL_APPIMAGE_NAME") or f"{PRODUCT_NAME}-linux-x86_64.AppImage"
+MSI_NAME = os.environ.get("FREEFALL_MSI_NAME") or f"{PRODUCT_NAME}-windows-x64.msi"
+CASK_NAME = os.environ.get("FREEFALL_CASK_NAME") or "freefall.rb"
+SBOM_NAME = os.environ.get("FREEFALL_SBOM_NAME") or "freefall-sbom.spdx.json"
+INSTALLERS = (DMG_NAME, APPIMAGE_NAME, MSI_NAME)
+ALLOWED = frozenset(INSTALLERS + (CASK_NAME, SBOM_NAME, "SHA256SUMS"))
 
 
 def sha256(path: Path) -> str:

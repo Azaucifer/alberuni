@@ -27,6 +27,7 @@ from typing import Any, Callable
 
 import httpx
 
+from . import plugins
 from .config import Config
 
 CATALOG_VENDORS = ("openrouter", "vercel")
@@ -105,16 +106,35 @@ def _vercel(entry: dict[str, Any]) -> Model | None:
 PARSERS: dict[str, Callable[[dict[str, Any]], Model | None]] = {"openrouter": _openrouter, "vercel": _vercel}
 
 
+def parser(vendor: str) -> Callable[[dict[str, Any]], Model | None] | None:
+    """The built-in parser for `vendor`, else its `freefall.catalogs` plugin."""
+    if vendor in PARSERS:
+        return PARSERS[vendor]
+    plugin = plugins.load_group("freefall.catalogs").get(vendor)
+    if plugin is None:
+        return None
+    fn = getattr(plugin, "parse", plugin)
+    return fn if callable(fn) else None
+
+
+def catalog_vendors() -> tuple[str, ...]:
+    """Built-in catalog vendors plus plugins that add one."""
+    return tuple(dict.fromkeys((*CATALOG_VENDORS, *plugins.load_group("freefall.catalogs"))))
+
+
 def parse(vendor: str, body: Any) -> list[Model]:
     data = body.get("data") if isinstance(body, dict) else None
     if not isinstance(data, list):
         raise CatalogError(f"{vendor} catalog: no model list in the answer")
+    parse_model = parser(vendor)
+    if parse_model is None:
+        raise CatalogError(f"no catalog parser for {vendor!r}")
     out = []
     for entry in data:
         if not isinstance(entry, dict) or not entry.get("id"):
             continue
         try:
-            model = PARSERS[vendor](entry)
+            model = parse_model(entry)
         except (TypeError, ValueError):
             continue
         if model:
@@ -135,8 +155,8 @@ def tested_ids(vendor: str, path: Path | None = None) -> set[str]:
 
 # -------------------------------------------------------------------- fetch
 def catalog_url(vendor: str, cfg: Config) -> str:
-    if vendor not in CATALOG_VENDORS:
-        raise CatalogError(f"no public catalog for {vendor!r}; pick one of: {', '.join(CATALOG_VENDORS)}")
+    if vendor not in catalog_vendors():
+        raise CatalogError(f"no public catalog for {vendor!r}; pick one of: {', '.join(catalog_vendors())}")
     return f"{cfg.base_url(vendor)}/models"
 
 

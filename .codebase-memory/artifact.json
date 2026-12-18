@@ -1,0 +1,12 @@
+{
+    "schema_version": 2,
+    "commit": "67d375713405aab12cea4bc5eadab121d822af71",
+    "indexed_at": "2026-12-18T07:51:40Z",
+    "project": "Alberuni",
+    "nodes": 17075,
+    "edges": 81508,
+    "original_size": 207290368,
+    "compressed_size": 9781846,
+    "compression_level": 9,
+    "reconcile_basis": "git-clean-head"
+}

@@ -27,6 +27,7 @@ Windows as a separately installed redistributable.
 
 from __future__ import annotations
 
+import os
 import re
 import shutil
 import struct
@@ -34,7 +35,13 @@ import subprocess
 import sys
 from pathlib import Path
 
-UPGRADE_CODE = "{8CE23E8A-4ACA-422D-93C7-FC73103F1D20}"
+
+def _braced_guid(value: str | None, default: str) -> str:
+    return "{" + (value or default).strip().strip("{}").upper() + "}"
+
+
+UPGRADE_CODE = _braced_guid(os.environ.get("FREEFALL_UPGRADE_CODE"), "8CE23E8A-4ACA-422D-93C7-FC73103F1D20")
+PRODUCT_NAME = os.environ.get("FREEFALL_PRODUCT_NAME") or "Freefall"
 # Paths under the install folder, compared without case.
 REQUIRED_FILES = (
     "freefall.cmd",
@@ -206,11 +213,11 @@ def problems(tables: dict[str, Table]) -> list[str]:
             s
             for s in tables["Shortcut"]
             if s.get("Directory_") == "ProgramMenuFolder"
-            and _long(s.get("Name", "")) == "Freefall"
+            and _long(s.get("Name", "")) == PRODUCT_NAME
             and s.get("Target", "").lower() in targets
         ]
         if not entry:
-            out.append("Shortcut table: no Start menu entry Freefall running freefall.cmd")
+            out.append(f"Shortcut table: no Start menu entry {PRODUCT_NAME} running freefall.cmd")
 
     if not any(
         re.fullmatch(r"[=+!*-]*PATH", e.get("Name", ""), re.IGNORECASE) and "[INSTALLFOLDER]bin" in e.get("Value", "")

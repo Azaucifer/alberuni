@@ -22,20 +22,25 @@
 param(
   [Parameter(Mandatory = $true)] [string] $Msi,
   # Default: the version in the file name build-msi.ps1 gives it.
-  [string] $Version = ""
+  [string] $Version = "",
+  # Packaging inputs (environment overrides keep the Freefall defaults).
+  [string] $ProductName = "Freefall",
+  [string] $Manufacturer = "Freefall"
 )
 
 $ErrorActionPreference = "Stop"
 Set-StrictMode -Version Latest
 
+if ($env:FREEFALL_PRODUCT_NAME) { $ProductName = $env:FREEFALL_PRODUCT_NAME }
+if ($env:FREEFALL_MANUFACTURER) { $Manufacturer = $env:FREEFALL_MANUFACTURER }
 $Msi = (Resolve-Path -LiteralPath $Msi).Path
 if (-not $Version) {
-  if ((Split-Path -Leaf $Msi) -notmatch '^Freefall-(\d+\.\d+\.\d+)-x64\.msi$') { throw "pass -Version: no version in the file name $Msi" }
+  if ((Split-Path -Leaf $Msi) -notmatch ('^' + [regex]::Escape($ProductName) + '-([0-9]+\.[0-9]+\.[0-9]+)-x64\.msi$')) { throw "pass -Version: no version in the file name $Msi" }
   $Version = $Matches[1]
 }
 $Logs = Split-Path -Parent $Msi
-$InstallDir = Join-Path $env:ProgramFiles "Freefall"
-$Shortcut = Join-Path $env:ProgramData "Microsoft\Windows\Start Menu\Programs\Freefall.lnk"
+$InstallDir = Join-Path $env:ProgramFiles $ProductName
+$Shortcut = Join-Path $env:ProgramData "Microsoft\Windows\Start Menu\Programs\$ProductName.lnk"
 $UninstallKeys = @(
   "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*",
   "HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*"
@@ -43,7 +48,7 @@ $UninstallKeys = @(
 
 function Get-AppsEntry {
   @(Get-ItemProperty -Path $UninstallKeys -ErrorAction SilentlyContinue |
-    Where-Object { $_.PSObject.Properties["DisplayName"] -and $_.DisplayName -ceq "Freefall" })
+    Where-Object { $_.PSObject.Properties["DisplayName"] -and $_.DisplayName -ceq $ProductName })
 }
 
 function Invoke-Msiexec([string[]] $Arguments) {
@@ -52,16 +57,16 @@ function Invoke-Msiexec([string[]] $Arguments) {
   if ($p.ExitCode -notin @(0, 3010, 1641)) { throw "msiexec $($Arguments -join ' ') exited with $($p.ExitCode)" }
 }
 
-if (Get-AppsEntry) { throw "Freefall is already installed on this machine; this check needs a clean one" }
+if (Get-AppsEntry) { throw "$ProductName is already installed on this machine; this check needs a clean one" }
 
 Write-Host "install"
 Invoke-Msiexec @("/i", "`"$Msi`"", "/qn", "/norestart", "/l*v", "`"$(Join-Path $Logs 'install.log')`"")
 
 $Entry = @(Get-AppsEntry)
-if ($Entry.Count -ne 1) { throw "Apps and features: expected one Freefall entry, found $($Entry.Count)" }
+if ($Entry.Count -ne 1) { throw "Apps and features: expected one $ProductName entry, found $($Entry.Count)" }
 $Entry = $Entry[0]
 if ($Entry.DisplayVersion -ne $Version) { throw "Apps and features: version $($Entry.DisplayVersion), expected $Version" }
-if ($Entry.Publisher -ne "Freefall") { throw "Apps and features: publisher '$($Entry.Publisher)'" }
+if ($Entry.Publisher -ne $Manufacturer) { throw "Apps and features: publisher '$($Entry.Publisher)'" }
 if (-not ($Entry.UninstallString -match "MsiExec\.exe")) { throw "Apps and features: no uninstall command ($($Entry.UninstallString))" }
 Write-Host "Apps and features: $($Entry.DisplayName) $($Entry.DisplayVersion)"
 
@@ -109,7 +114,7 @@ if (-not (Test-Path -LiteralPath $Shortcut)) { throw "no Start menu entry at $Sh
 $Link = (New-Object -ComObject WScript.Shell).CreateShortcut($Shortcut)
 $Want = Join-Path $InstallDir "freefall.cmd"
 if ($Link.TargetPath -ne $Want) { throw "the Start menu entry points at '$($Link.TargetPath)', expected '$Want'" }
-Write-Host "Start menu: Freefall -> $($Link.TargetPath)"
+Write-Host "Start menu: $ProductName -> $($Link.TargetPath)"
 
 $Python = Join-Path $InstallDir "brain\python\python.exe"
 & $Python -I -B -c "import freefall.cli, pywintypes, win32api, win32con, win32job, mcp.os.win32.utilities; print('installed brain imports')"
@@ -117,7 +122,7 @@ if ($LASTEXITCODE -ne 0) { throw "the installed brain does not import" }
 
 Write-Host "uninstall"
 Invoke-Msiexec @("/x", "`"$Msi`"", "/qn", "/norestart", "/l*v", "`"$(Join-Path $Logs 'uninstall.log')`"")
-if (Get-AppsEntry) { throw "Apps and features still lists Freefall after uninstall" }
+if (Get-AppsEntry) { throw "Apps and features still lists $ProductName after uninstall" }
 if (Test-Path -LiteralPath $Shortcut) { throw "the Start menu entry is still there after uninstall" }
 if (Test-Path -LiteralPath $InstallDir) { throw "$InstallDir is still there after uninstall" }
 if ((Get-MachinePathEntries) -contains $BinDir) { throw "machine PATH still has $BinDir after uninstall" }

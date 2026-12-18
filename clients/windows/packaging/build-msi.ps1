@@ -34,11 +34,26 @@ param(
   # A full Python of the same major.minor that runs pip (CI: actions/setup-python).
   [string] $HostPython = "python",
   [string] $Version = "0.3.0",
-  [string] $WixVersion = "5.0.2"
+  [string] $WixVersion = "5.0.2",
+  # Packaging inputs. Override by parameter or environment variable; the
+  # defaults keep the Freefall identity.
+  [string] $ProductName = "Freefall",
+  [string] $Manufacturer = "Freefall",
+  [string] $UpgradeCode = "8CE23E8A-4ACA-422D-93C7-FC73103F1D20",
+  [string] $FeedRepo = "walidboulanouar/freefall",
+  [string] $MsiName = ""
 )
 
 $ErrorActionPreference = "Stop"
 Set-StrictMode -Version Latest
+
+if ($env:FREEFALL_PRODUCT_NAME) { $ProductName = $env:FREEFALL_PRODUCT_NAME }
+if ($env:FREEFALL_MANUFACTURER) { $Manufacturer = $env:FREEFALL_MANUFACTURER }
+if ($env:FREEFALL_UPGRADE_CODE) { $UpgradeCode = $env:FREEFALL_UPGRADE_CODE }
+if ($env:FREEFALL_FEED_REPO) { $FeedRepo = $env:FREEFALL_FEED_REPO }
+elseif ($env:FREEFALL_UPDATE_REPO) { $FeedRepo = $env:FREEFALL_UPDATE_REPO }
+if ($env:FREEFALL_MSI_NAME) { $MsiName = $env:FREEFALL_MSI_NAME }
+if (-not $MsiName) { $MsiName = "$ProductName-$Version-x64.msi" }
 
 $Here = $PSScriptRoot
 $Root = (Resolve-Path -LiteralPath (Join-Path $Here "..\..\..")).Path
@@ -292,7 +307,7 @@ if (-not (Test-Path -LiteralPath (Join-Path $Tools "wix.exe"))) {
   if ($LASTEXITCODE -ne 0) { throw "cannot install WiX $WixVersion" }
 }
 $Wix = Join-Path $Tools "wix.exe"
-$Msi = Join-Path $Out "Freefall-$Version-x64.msi"
+$Msi = Join-Path $Out $MsiName
 # The UI extension (license, progress and last pages), pinned to the WiX
 # version, in a cache under out\ (wix reads .wix\extensions in the current
 # folder) so no extension from this machine's global cache is used.
@@ -302,7 +317,9 @@ try {
   & $Wix extension add $UiExt
   if ($LASTEXITCODE -ne 0) { throw "cannot add $UiExt" }
   & $Wix build (Join-Path $Here "Freefall.wxs") -arch x64 -ext $UiExt `
-    -d "Version=$Version" -d "StageDir=$Stage" -d "LicenseRtf=$LicenseRtf" -o $Msi
+    -d "Version=$Version" -d "StageDir=$Stage" -d "LicenseRtf=$LicenseRtf" `
+    -d "ProductName=$ProductName" -d "Manufacturer=$Manufacturer" `
+    -d "UpgradeCode=$UpgradeCode" -d "FeedRepo=$FeedRepo" -o $Msi
   if ($LASTEXITCODE -ne 0) { throw "wix build failed" }
 } finally {
   Pop-Location

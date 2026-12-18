@@ -39,9 +39,15 @@ def wxs() -> ET.Element:
 def test_the_package_keeps_its_identity():
     pkg = wxs().find(f"{W}Package")
     # The same upgrade code, so a new MSI upgrades the v0.2.0 one in place.
-    assert pkg.get("UpgradeCode") == "8CE23E8A-4ACA-422D-93C7-FC73103F1D20"
-    assert pkg.get("Scope") == "perMachine" and pkg.get("Name") == pkg.get("Manufacturer") == "Freefall"
+    # The values come from build-msi.ps1, whose defaults are Freefall's.
+    assert pkg.get("UpgradeCode") == "$(var.UpgradeCode)"
+    assert pkg.get("Name") == "$(var.ProductName)" and pkg.get("Manufacturer") == "$(var.Manufacturer)"
+    assert pkg.get("Scope") == "perMachine"
     assert pkg.find(f"{W}MajorUpgrade") is not None
+    assert '[string] $ProductName = "Freefall"' in SCRIPT
+    assert '[string] $Manufacturer = "Freefall"' in SCRIPT
+    assert '[string] $UpgradeCode = "8CE23E8A-4ACA-422D-93C7-FC73103F1D20"' in SCRIPT
+    assert '[string] $FeedRepo = "walidboulanouar/freefall"' in SCRIPT
 
 
 def test_a_start_menu_entry_runs_the_launcher():
@@ -50,7 +56,7 @@ def test_a_start_menu_entry_runs_the_launcher():
     assert len(menu) == 1
     (comp,) = menu[0].findall(f"{W}Component")
     (link,) = comp.findall(f"{W}Shortcut")
-    assert link.get("Name") == "Freefall" and link.get("Target") == "[INSTALLFOLDER]freefall.cmd"
+    assert link.get("Name") == "$(var.ProductName)" and link.get("Target") == "[INSTALLFOLDER]freefall.cmd"
     assert link.get("WorkingDirectory") == "INSTALLFOLDER"
     key = comp.find(f"{W}RegistryValue")
     assert key.get("KeyPath") == "yes" and key.get("Root") == "HKCU"  # ICE43
@@ -321,13 +327,13 @@ def test_ci_and_release_install_check_and_remove_the_msi():
         job = re.search(r"(?ms)^  msi:\n(.*?)(?=^  [\w-]+:\n|\Z)", text).group(1)
         assert job.index("build-msi.ps1") < job.index("check-msi.ps1"), name
     for needle in (
-        'DisplayName -ceq "Freefall"',
-        "Start Menu\\Programs\\Freefall.lnk",
+        "DisplayName -ceq $ProductName",
+        "Start Menu\\Programs\\$ProductName.lnk",
         'Join-Path $InstallDir "freefall.cmd"',
         "/qn",
         "/l*v",
         "-notin @(0, 3010, 1641)",
-        "still lists Freefall after uninstall",
+        "still lists $ProductName after uninstall",
         "is still there after uninstall",
         "import freefall.cli, pywintypes, win32api, win32con, win32job, mcp.os.win32.utilities",
     ):

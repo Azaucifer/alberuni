@@ -6,6 +6,7 @@ import importlib
 import inspect
 from typing import Any
 
+from .. import plugins
 from ..config import Config, ConfigError, split_spec
 from .base import Frame, Message, Provider, ProviderError, StreamTiming, ToolSpec
 
@@ -59,6 +60,14 @@ def get_provider(spec: str, config: Config | None = None) -> Provider:
     vendor, model = split_spec(spec)
     mod_name = VENDORS.get(vendor)
     if mod_name is None:
+        plugin = plugins.load_group("freefall.providers").get(vendor)
+        if plugin is not None:
+            try:
+                return plugins.factory(plugin, model, config)
+            except ConfigError:
+                raise
+            except Exception as exc:
+                raise ConfigError(f"provider plugin {vendor!r} failed: {exc}") from exc
         raise ConfigError(f"unknown provider vendor {vendor!r}; known: {', '.join(sorted(VENDORS))}")
     if not model and vendor not in ("fake", "chatgpt", "codex"):  # chatgpt: = Codex's default model
         raise ConfigError(f"provider spec {spec!r} needs a model, e.g. {vendor}:<model>")

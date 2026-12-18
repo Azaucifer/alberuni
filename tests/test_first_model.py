@@ -89,17 +89,25 @@ def test_vision_model_prefers_the_local_default_then_a_vision_name():
 
 
 def test_the_app_uses_the_same_static_defaults_and_hints():
-    launch = BRAIN_LAUNCH.read_text()
+    catalog = json.loads((ROOT / "src/freefall/providers.json").read_text(encoding="utf-8"))
+    providers = {p["vendor"]: p["default_model"] for p in catalog["providers"]}
     for vendor, model in first_model.STATIC_DEFAULTS:
-        assert re.search(rf'vendor: "{vendor}".*?\n\s*defaultModel: "{re.escape(model)}"', launch), vendor
-    swift = MODEL_CHOICE.read_text()
-    hints = re.search(r"static let visionHints = \[(.*?)\]", swift, re.S).group(1)
-    assert tuple(re.findall(r'"([^"]+)"', hints)) == first_model.VISION_HINTS
+        assert providers.get(vendor) == model, vendor
+    assert tuple(catalog["vision_hints"]) == first_model.VISION_HINTS
+    assert catalog["default_provider"] == "OpenRouter"
+    # The Swift side reads the bundle-loaded catalog instead of its own lists.
+    assert "ProviderCatalog.shared.providers" in BRAIN_LAUNCH.read_text(encoding="utf-8")
+    assert "ProviderCatalog.shared.visionHints" in MODEL_CHOICE.read_text(encoding="utf-8")
+    onboarding = (ROOT / "app/Sources/FreefallApp/OnboardingAgentStep.swift").read_text(encoding="utf-8")
+    assert "ProviderCatalog.shared.manualProviders" in onboarding
+    catalog_swift = (ROOT / "app/Sources/FreefallCore/ProviderCatalog.swift").read_text(encoding="utf-8")
+    assert "providers.json" in catalog_swift
 
 
 def test_the_app_bundle_carries_the_picks_file():
     bundle = (ROOT / "app/scripts/bundle.sh").read_text()
     assert "../src/freefall/model_picks.json" in bundle
+    assert "../src/freefall/providers.json" in bundle
 
 
 @pytest.fixture

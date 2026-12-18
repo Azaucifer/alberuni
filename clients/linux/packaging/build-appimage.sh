@@ -13,9 +13,12 @@
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "$0")/../../.." && pwd)
+# Packaging inputs (environment overrides keep the Freefall defaults).
+PRODUCT="${FREEFALL_PRODUCT_NAME:-Freefall}"
+APPIMAGE_NAME="${FREEFALL_APPIMAGE_NAME:-$PRODUCT-x86_64.AppImage}"
 OUT="$ROOT/.scratch/appimage"
 CACHE="$OUT/cache"
-APPDIR="$OUT/Freefall.AppDir"
+APPDIR="$OUT/${FREEFALL_APPDIR_NAME:-$PRODUCT.AppDir}"
 FEATURES="--features pipewire"
 [ "${1:-}" = "--no-pipewire" ] && FEATURES=""
 
@@ -104,6 +107,6 @@ RUNTIME_PATH=$(fetch "$RUNTIME")
 chmod +x "$TOOL_PATH"
 # --appimage-extract-and-run: no FUSE needed on build machines.
 ARCH=x86_64 "$TOOL_PATH" --appimage-extract-and-run --runtime-file "$RUNTIME_PATH" --no-appstream \
-  "$APPDIR" "$OUT/Freefall-x86_64.AppImage"
-sha256sum "$OUT/Freefall-x86_64.AppImage"
-echo "built $OUT/Freefall-x86_64.AppImage (not published)"
+  "$APPDIR" "$OUT/$APPIMAGE_NAME"
+sha256sum "$OUT/$APPIMAGE_NAME"
+echo "built $OUT/$APPIMAGE_NAME (not published)"

@@ -64,9 +64,16 @@ KEYS_FILE = Path(__file__).with_name("update_keys.json")
 TEST_FEED_ENV = "FREEFALL_UPDATE_TEST_FEED"
 TEST_KEYS_ENV = "FREEFALL_UPDATE_TEST_KEYS"
 
+# Environment overrides for the real feed (defaults stay the Freefall feed).
+REPO_ENV = "FREEFALL_UPDATE_REPO"
+REPO_ENV_ALIAS = "FREEFALL_FEED_REPO"
+MANIFEST_ENV = "FREEFALL_UPDATE_MANIFEST"
+USER_AGENT_ENV = "FREEFALL_UPDATE_USER_AGENT"
+
 SEMVER = re.compile(r"(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})")
 TAG = re.compile(r"v" + SEMVER.pattern)
 ASSET_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}")
+REPO_SLUG = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,99}/[A-Za-z0-9][A-Za-z0-9_.-]{0,99}")
 SHA256_HEX = re.compile(r"[0-9a-f]{64}")
 TOP_KEYS = {"schema", "version", "tag", "published", "notes_url", "assets"}
 ASSET_KEYS = {
@@ -91,6 +98,12 @@ class Feed:
     allowed: frozenset = GITHUB_HOSTS
     scheme: str = "https"
     keys_file: Path | None = None  # None = the keys shipped in this build
+    manifest_name: str = MANIFEST_NAME
+    user_agent: str = USER_AGENT
+
+    @property
+    def signature_name(self) -> str:
+        return self.manifest_name + ".sig"
 
     @property
     def releases_api(self) -> str:
@@ -113,7 +126,14 @@ class Feed:
             )
 
     @classmethod
-    def loopback(cls, base: str, keys_file: Path | None = None, repo: str = FEED_REPO) -> "Feed":
+    def loopback(
+        cls,
+        base: str,
+        keys_file: Path | None = None,
+        repo: str = FEED_REPO,
+        manifest_name: str = MANIFEST_NAME,
+        user_agent: str = USER_AGENT,
+    ) -> "Feed":
         """A fake GitHub on this machine (tests). Refuses any other address."""
         parts = urlsplit(base.rstrip("/"))
         host = (parts.hostname or "").lower()
@@ -132,17 +152,40 @@ class Feed:
             allowed=frozenset({netloc}),
             scheme="http",
             keys_file=keys_file,
+            manifest_name=manifest_name,
+            user_agent=user_agent,
         )
+
+
+def _feed_settings(env) -> tuple[str, str, str]:
+    """(repo, manifest name, user agent) from `env`, with the Freefall defaults."""
+    repo = env.get(REPO_ENV) or env.get(REPO_ENV_ALIAS) or FEED_REPO
+    if not REPO_SLUG.fullmatch(repo):
+        raise UpdateError(f"{REPO_ENV} must be owner/repo, got {repo!r}")
+    manifest = env.get(MANIFEST_ENV) or MANIFEST_NAME
+    if not ASSET_NAME.fullmatch(manifest) or ".." in manifest:
+        raise UpdateError(f"{MANIFEST_ENV} must be a file name, got {manifest!r}")
+    user_agent = env.get(USER_AGENT_ENV) or USER_AGENT
+    if not user_agent.strip() or any(c in user_agent for c in "\r\n"):
+        raise UpdateError(f"{USER_AGENT_ENV} must be one line of text, got {user_agent!r}")
+    return repo, manifest, user_agent
 
 
 def default_feed(environ: dict | None = None) -> Feed:
     env = os.environ if environ is None else environ
+    repo, manifest_name, user_agent = _feed_settings(env)
     test = env.get(TEST_FEED_ENV)
     if not test:
-        return Feed()
+        return Feed(repo=repo, manifest_name=manifest_name, user_agent=user_agent)
     keys = env.get(TEST_KEYS_ENV)
     print(f"note: update feed is the local test feed {test}", file=sys.stderr)
-    return Feed.loopback(test, keys_file=Path(keys) if keys else None)
+    return Feed.loopback(
+        test,
+        keys_file=Path(keys) if keys else None,
+        repo=repo,
+        manifest_name=manifest_name,
+        user_agent=user_agent,
+    )
 
 
 # --------------------------------------------------------------------- HTTP
@@ -171,7 +214,7 @@ def _open(feed: Feed, url: str, accept: str, timeout: float):
             # Exactly two headers of our own: no cookies, no auth, no body.
             conn.putrequest("GET", path, skip_accept_encoding=True)
             conn.putheader("Accept", accept)
-            conn.putheader("User-Agent", USER_AGENT)
+            conn.putheader("User-Agent", feed.user_agent)
             conn.endheaders()
             resp = conn.getresponse()
         except (OSError, http.client.HTTPException) as exc:
@@ -387,7 +430,7 @@ class Found:
         }
 
 
-def pick_release(releases: list, current: tuple[int, int, int]) -> dict | None:
+def pick_release(releases: list, current: tuple[int, int, int], manifest_name: str = MANIFEST_NAME) -> dict | None:
     """The newest published (not draft, not prerelease) release whose tag is
     vX.Y.Z strictly newer than `current` and that carries the manifest and its
     signature. Never an older or equal one."""
@@ -399,7 +442,7 @@ def pick_release(releases: list, current: tuple[int, int, int]) -> dict | None:
         if v is None or v <= best_v:
             continue
         names = {a.get("name") for a in r.get("assets") or [] if isinstance(a, dict)}
-        if MANIFEST_NAME in names and SIGNATURE_NAME in names:
+        if manifest_name in names and (manifest_name + ".sig") in names:
             best, best_v = r, v
     return best
 
@@ -436,12 +479,12 @@ def _find(feed: Feed, current: tuple[int, int, int], platform: str, keys: list[b
         releases = json.loads(raw)
     except ValueError:
         raise UpdateError("GitHub's answer was not readable. Try again later.") from None
-    rel = pick_release(releases, current)
+    rel = pick_release(releases, current, feed.manifest_name)
     if rel is None:
         return {"status": "up_to_date", "message": "Freefall is up to date."}
     tag = rel["tag_name"]
-    manifest_raw = fetch(feed, feed.asset_url(tag, MANIFEST_NAME), MAX_MANIFEST_BYTES, timeout=timeout)
-    sig = fetch(feed, feed.asset_url(tag, SIGNATURE_NAME), MAX_SIGNATURE_BYTES, timeout=timeout)
+    manifest_raw = fetch(feed, feed.asset_url(tag, feed.manifest_name), MAX_MANIFEST_BYTES, timeout=timeout)
+    sig = fetch(feed, feed.asset_url(tag, feed.signature_name), MAX_SIGNATURE_BYTES, timeout=timeout)
     verify_signature(manifest_raw, sig, keys)  # before anything in it is trusted
     m = parse_manifest(manifest_raw)
     if m.tag != tag:
@@ -552,7 +595,11 @@ def cmd_update(args) -> int:
             out = download(current, args.to, args.platform, progress=report)
     except UpdateError as exc:
         # The releases page, so the app can offer "View releases".
-        out = {"status": "error", "current": current, "error": str(exc), "releases_url": Feed().releases_page}
+        env = os.environ
+        repo = env.get(REPO_ENV) or env.get(REPO_ENV_ALIAS) or FEED_REPO
+        if not REPO_SLUG.fullmatch(repo):
+            repo = FEED_REPO
+        out = {"status": "error", "current": current, "error": str(exc), "releases_url": Feed(repo=repo).releases_page}
     if as_json:
         print(json.dumps(out, sort_keys=True))
     else:

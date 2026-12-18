@@ -12,10 +12,10 @@ enum KeyCheckPhase: Equatable {
 /// ChatGPT"), then Configure manually (a key into the login Keychain,
 /// checked before it is saved, or Ollama on this Mac), then the Demo model.
 extension OnboardingView {
-    static let manualProviders: [(value: String, title: String)] = [
-        ("OpenAI", "OpenAI"), ("Anthropic", "Anthropic"), ("Gemini", "Gemini"),
-        ("OpenRouter", "OpenRouter"), ("DeepSeek", "DeepSeek"), ("Local", "Ollama"),
-    ]
+    /// From providers.json (`manual_providers`), in the catalog's order.
+    static var manualProviders: [(value: String, title: String)] {
+        ProviderCatalog.shared.manualProviders.map { (value: $0.provider, title: $0.title) }
+    }
 
     var chosen: BrainLaunch.Provider { BrainLaunch.provider(named: state.provider) }
     var hasKey: Bool { chosen.keyAccount.map { state.keyIsSaved($0) } ?? true }

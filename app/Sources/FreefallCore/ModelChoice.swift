@@ -60,7 +60,7 @@ public enum ModelChoice {
 
     /// The one default: the OpenRouter provider on its benchmark best overall
     /// (model_picks.json), the same as the brain's `Config.provider`.
-    public static let defaultProvider = "OpenRouter"
+    public static var defaultProvider: String { ProviderCatalog.shared.defaultProvider }
     public static var defaultModel: String { preselectedModel(provider: defaultProvider) }
     public static var defaultSpec: String { BrainLaunch.spec(provider: defaultProvider, model: defaultModel) }
 
@@ -72,10 +72,9 @@ public enum ModelChoice {
         return picks.defaultModel(vendor: p.vendor, fallback: p.defaultModel)
     }
 
-    /// Ollama model names that take images. Kept in step with
-    /// `VISION_HINTS` in src/freefall/first_model.py.
-    static let visionHints = ["qwen3-vl", "qwen2.5vl", "qwen3.5", "holo", "llava", "llama3.2-vision", "minicpm-v",
-                              "moondream", "gemma3", "granite3.2-vision", "mistral-small3", "-vl", "vision"]
+    /// Ollama model names that take images. Loaded from providers.json; kept in
+    /// step with `VISION_HINTS` in src/freefall/first_model.py.
+    static var visionHints: [String] { ProviderCatalog.shared.visionHints }
 
     /// A pulled Ollama model that can see the screen: the Local default when
     /// it is pulled, else the first that looks like a vision model.

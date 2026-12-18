@@ -1,0 +1,85 @@
+{
+  "schema": 1,
+  "default_provider": "OpenRouter",
+  "providers": [
+    {
+      "name": "OpenRouter",
+      "vendor": "openrouter",
+      "key_account": "OPENROUTER_API_KEY",
+      "default_model": "anthropic/claude-haiku-5.5",
+      "key_hint": "One key for many models: openrouter.ai/keys"
+    },
+    {
+      "name": "OpenAI",
+      "vendor": "openai",
+      "key_account": "OPENAI_API_KEY",
+      "default_model": "gpt-6-luna",
+      "key_hint": "platform.openai.com/api-keys"
+    },
+    {
+      "name": "Anthropic",
+      "vendor": "anthropic",
+      "key_account": "ANTHROPIC_API_KEY",
+      "default_model": "claude-haiku-5-5",
+      "key_hint": "console.anthropic.com/settings/keys"
+    },
+    {
+      "name": "Gemini",
+      "vendor": "gemini",
+      "key_account": "GEMINI_API_KEY",
+      "default_model": "gemini-3.1-flash-lite",
+      "key_hint": "aistudio.google.com/apikey"
+    },
+    {
+      "name": "DeepSeek",
+      "vendor": "deepseek",
+      "key_account": "DEEPSEEK_API_KEY",
+      "default_model": "deepseek-flash",
+      "key_hint": "platform.deepseek.com/api_keys"
+    },
+    {
+      "name": "Local",
+      "vendor": "ollama",
+      "key_account": null,
+      "default_model": "qwen3-vl:4b-instruct",
+      "key_hint": "Runs on this Mac with Ollama, no key needed"
+    },
+    {
+      "name": "ChatGPT plan",
+      "vendor": "chatgpt",
+      "key_account": null,
+      "default_model": "default",
+      "key_hint": "Uses your own Codex CLI (codex login), no API key"
+    },
+    {
+      "name": "Demo",
+      "vendor": "fake",
+      "key_account": null,
+      "default_model": "demo",
+      "key_hint": "A scripted model for a first look: no key, no network"
+    }
+  ],
+  "manual_providers": [
+    {"provider": "OpenAI", "title": "OpenAI"},
+    {"provider": "Anthropic", "title": "Anthropic"},
+    {"provider": "Gemini", "title": "Gemini"},
+    {"provider": "OpenRouter", "title": "OpenRouter"},
+    {"provider": "DeepSeek", "title": "DeepSeek"},
+    {"provider": "Local", "title": "Ollama"}
+  ],
+  "vision_hints": [
+    "qwen3-vl",
+    "qwen2.5vl",
+    "qwen3.5",
+    "holo",
+    "llava",
+    "llama3.2-vision",
+    "minicpm-v",
+    "moondream",
+    "gemma3",
+    "granite3.2-vision",
+    "mistral-small3",
+    "-vl",
+    "vision"
+  ]
+}

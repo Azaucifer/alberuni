@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import importlib
 
+from .. import plugins
 from ..config import Config, ConfigError, split_spec
 from ..providers import instantiate
 from .base import Answer, Decider, Question
@@ -48,6 +49,14 @@ def get_decider(spec: str, config: Config | None = None) -> Decider:
     kind, rest = split_spec(spec)
     mod_name = DECIDERS.get(kind)
     if mod_name is None:
+        plugin = plugins.load_group("freefall.deciders").get(kind)
+        if plugin is not None:
+            try:
+                return plugins.factory(plugin, rest, config)
+            except ConfigError:
+                raise
+            except Exception as exc:
+                raise ConfigError(f"decider plugin {kind!r} failed: {exc}") from exc
         raise ConfigError(f"unknown decider {kind!r}; known: {', '.join(sorted(DECIDERS))}")
     try:
         module = importlib.import_module(f"{__name__}.{mod_name}")

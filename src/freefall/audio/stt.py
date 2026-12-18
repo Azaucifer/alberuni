@@ -30,6 +30,7 @@ from typing import Protocol
 
 import httpx
 
+from .. import plugins
 from ..config import Config, split_spec
 from ..providers._http import _safe_error_text, client
 from .local_speech import LocalSpeechError, LocalTranscription, is_local
@@ -433,4 +434,7 @@ def make_stt(spec: str, config: Config) -> STT:
         return LocalTranscription(spec, normalize_language(language))
     if vendor == "gemini":
         return GeminiTranscription(model, config.api_key("gemini"), config.base_url("gemini"), language)
+    plugin = plugins.load_group("freefall.stt").get(vendor)
+    if plugin is not None:
+        return plugins.factory(plugin, model, config)
     raise ValueError(f"unknown STT {spec!r}")
