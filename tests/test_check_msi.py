@@ -59,7 +59,7 @@ def good() -> dict:
             {
                 "Shortcut": "FreefallStart",
                 "Directory_": "ProgramMenuFolder",
-                "Name": "Freefall",
+                "Name": "Alberuni",
                 "Target": "[INSTALLFOLDER]freefall.cmd",
             }
         ],
@@ -71,10 +71,10 @@ def good() -> dict:
                 "Action": "SetWIXUI_EXITDIALOGOPTIONALTEXT",
                 "Type": "51",
                 "Source": "WIXUI_EXITDIALOGOPTIONALTEXT",
-                "Target": "Freefall is installed in [INSTALLFOLDER]. Start it from the Start menu: Freefall.",
+                "Target": "Alberuni is installed in [INSTALLFOLDER]. Start it from the Start menu: Alberuni.",
             }
         ],
-        "Property": [{"Property": "UpgradeCode", "Value": "{8CE23E8A-4ACA-422D-93C7-FC73103F1D20}"}],
+        "Property": [{"Property": "UpgradeCode", "Value": "{5509B68C-201E-486D-B750-09A684B1ED8A}"}],
     }
 
 

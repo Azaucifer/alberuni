@@ -23,12 +23,13 @@ from pathlib import Path
 from websockets.asyncio.server import serve as listen
 from websockets.exceptions import ConnectionClosed, InvalidMessage, InvalidUpgrade
 
+from .. import identity
 from .dispatch import DryRunOnly, MissingKey
 from .session import Session
 
 
 def socket_path(port):
-    directory = Path.home() / ".freefall"
+    directory = identity.default_data_dir()
     if sys.platform == "win32":
         directory.mkdir(parents=True, exist_ok=True)
         return directory / f"control-{port}.json"
@@ -40,7 +41,7 @@ def socket_path(port):
         directory.chmod(0o700)
         info = directory.stat()
     if info.st_uid != os.getuid() or info.st_mode & 0o077:
-        raise PermissionError("~/.freefall must be private (0700)")
+        raise PermissionError(f"~/{directory.name} must be private (0700)")
     return directory / f"control-{port}.sock"
 
 
@@ -48,17 +49,18 @@ def socket_path(port):
 # #958). Read once and removed from the environment, so programs the brain
 # starts never inherit it; never logged, never written anywhere.
 OWNER_TOKEN_ENV = "FREEFALL_OWNER_TOKEN"
+OWNER_TOKEN_ENV_ALIAS = "ALBERUNI_OWNER_TOKEN"
 
 # The token itself never crosses the socket. The app sends a fresh nonce and
 # HMAC(token, APP_ROLE + nonce); the brain answers HMAC(token, BRAIN_ROLE +
 # nonce) in session.created. Each side proves it holds the token, and the
 # two labels keep one side's proof from being replayed as the other's.
-OWNER_APP_ROLE = b"freefall owner app\n"
-OWNER_BRAIN_ROLE = b"freefall owner brain\n"
+OWNER_APP_ROLE = b"alberuni owner app\n"
+OWNER_BRAIN_ROLE = b"alberuni owner brain\n"
 
 
 def take_owner_token() -> str | None:
-    token = os.environ.pop(OWNER_TOKEN_ENV, None)
+    token = os.environ.pop(OWNER_TOKEN_ENV_ALIAS, None) or os.environ.pop(OWNER_TOKEN_ENV, None)
     return token if token and len(token) >= 32 else None
 
 

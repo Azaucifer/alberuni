@@ -1,10 +1,10 @@
-"""Built-in updates: find, fetch and prove a newer Freefall release.
+"""Built-in updates: find, fetch and prove a newer Alberuni release.
 
 Nothing here runs on its own. The app (or `freefall update ...`) calls it only
 after the user asked: "Check for Updates..." or the opt-in daily check.
 
 What a check sends: one GET to the GitHub releases API with two headers,
-`Accept` and `User-Agent: Freefall-update-check`. No cookies, no auth, no
+`Accept` and `User-Agent: Alberuni-update-check`. No cookies, no auth, no
 body, no machine or user id. A download adds GETs for the signed manifest,
 its signature and the installer, all from the same public release.
 
@@ -42,8 +42,8 @@ from urllib.parse import urljoin, urlsplit
 
 # The public repo the releases come from. scripts/export_public.py rewrites
 # it to the repo named by --repo-url.
-FEED_REPO = "walidboulanouar/freefall"
-USER_AGENT = "Freefall-update-check"
+FEED_REPO = "Azaucifer/alberuni"
+USER_AGENT = "Alberuni-update-check"
 TIMEOUT = 10.0  # seconds per connect and per read
 MANIFEST_NAME = "freefall-update.json"
 SIGNATURE_NAME = MANIFEST_NAME + ".sig"
@@ -63,12 +63,19 @@ KEYS_FILE = Path(__file__).with_name("update_keys.json")
 # file read; the real feed always uses the keys shipped in this build.
 TEST_FEED_ENV = "FREEFALL_UPDATE_TEST_FEED"
 TEST_KEYS_ENV = "FREEFALL_UPDATE_TEST_KEYS"
+TEST_FEED_ENV_ALIAS = "ALBERUNI_UPDATE_TEST_FEED"
+TEST_KEYS_ENV_ALIAS = "ALBERUNI_UPDATE_TEST_KEYS"
 
-# Environment overrides for the real feed (defaults stay the Freefall feed).
+# Environment overrides for the real feed (defaults stay the Alberuni feed).
+# ALBERUNI_* names win; the legacy FREEFALL_* names stay accepted.
 REPO_ENV = "FREEFALL_UPDATE_REPO"
 REPO_ENV_ALIAS = "FREEFALL_FEED_REPO"
 MANIFEST_ENV = "FREEFALL_UPDATE_MANIFEST"
 USER_AGENT_ENV = "FREEFALL_UPDATE_USER_AGENT"
+ALBERUNI_REPO_ENV = "ALBERUNI_UPDATE_REPO"
+ALBERUNI_REPO_ENV_ALIAS = "ALBERUNI_FEED_REPO"
+ALBERUNI_MANIFEST_ENV = "ALBERUNI_UPDATE_MANIFEST"
+ALBERUNI_USER_AGENT_ENV = "ALBERUNI_UPDATE_USER_AGENT"
 
 SEMVER = re.compile(r"(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})")
 TAG = re.compile(r"v" + SEMVER.pattern)
@@ -158,26 +165,32 @@ class Feed:
 
 
 def _feed_settings(env) -> tuple[str, str, str]:
-    """(repo, manifest name, user agent) from `env`, with the Freefall defaults."""
-    repo = env.get(REPO_ENV) or env.get(REPO_ENV_ALIAS) or FEED_REPO
+    """(repo, manifest name, user agent) from `env`, with the Alberuni defaults."""
+    repo = (
+        env.get(ALBERUNI_REPO_ENV)
+        or env.get(ALBERUNI_REPO_ENV_ALIAS)
+        or env.get(REPO_ENV)
+        or env.get(REPO_ENV_ALIAS)
+        or FEED_REPO
+    )
     if not REPO_SLUG.fullmatch(repo):
-        raise UpdateError(f"{REPO_ENV} must be owner/repo, got {repo!r}")
-    manifest = env.get(MANIFEST_ENV) or MANIFEST_NAME
+        raise UpdateError(f"{ALBERUNI_REPO_ENV} must be owner/repo, got {repo!r}")
+    manifest = env.get(ALBERUNI_MANIFEST_ENV) or env.get(MANIFEST_ENV) or MANIFEST_NAME
     if not ASSET_NAME.fullmatch(manifest) or ".." in manifest:
-        raise UpdateError(f"{MANIFEST_ENV} must be a file name, got {manifest!r}")
-    user_agent = env.get(USER_AGENT_ENV) or USER_AGENT
+        raise UpdateError(f"{ALBERUNI_MANIFEST_ENV} must be a file name, got {manifest!r}")
+    user_agent = env.get(ALBERUNI_USER_AGENT_ENV) or env.get(USER_AGENT_ENV) or USER_AGENT
     if not user_agent.strip() or any(c in user_agent for c in "\r\n"):
-        raise UpdateError(f"{USER_AGENT_ENV} must be one line of text, got {user_agent!r}")
+        raise UpdateError(f"{ALBERUNI_USER_AGENT_ENV} must be one line of text, got {user_agent!r}")
     return repo, manifest, user_agent
 
 
 def default_feed(environ: dict | None = None) -> Feed:
     env = os.environ if environ is None else environ
     repo, manifest_name, user_agent = _feed_settings(env)
-    test = env.get(TEST_FEED_ENV)
+    test = env.get(TEST_FEED_ENV_ALIAS) or env.get(TEST_FEED_ENV)
     if not test:
         return Feed(repo=repo, manifest_name=manifest_name, user_agent=user_agent)
-    keys = env.get(TEST_KEYS_ENV)
+    keys = env.get(TEST_KEYS_ENV_ALIAS) or env.get(TEST_KEYS_ENV)
     print(f"note: update feed is the local test feed {test}", file=sys.stderr)
     return Feed.loopback(
         test,
@@ -337,7 +350,7 @@ def verify_signature(manifest: bytes, signature_b64: bytes, keys: list[bytes]) -
             return
         except InvalidSignature:
             continue
-    raise UpdateError("The update is not signed by Freefall's update key, so it was refused.")
+    raise UpdateError("The update is not signed by Alberuni's update key, so it was refused.")
 
 
 # ---------------------------------------------------------------- manifest
@@ -481,7 +494,7 @@ def _find(feed: Feed, current: tuple[int, int, int], platform: str, keys: list[b
         raise UpdateError("GitHub's answer was not readable. Try again later.") from None
     rel = pick_release(releases, current, feed.manifest_name)
     if rel is None:
-        return {"status": "up_to_date", "message": "Freefall is up to date."}
+        return {"status": "up_to_date", "message": "Alberuni is up to date."}
     tag = rel["tag_name"]
     manifest_raw = fetch(feed, feed.asset_url(tag, feed.manifest_name), MAX_MANIFEST_BYTES, timeout=timeout)
     sig = fetch(feed, feed.asset_url(tag, feed.signature_name), MAX_SIGNATURE_BYTES, timeout=timeout)
@@ -496,7 +509,7 @@ def _find(feed: Feed, current: tuple[int, int, int], platform: str, keys: list[b
         return {
             "status": "no_build",
             "version": m.version,
-            "message": f"Freefall {m.version} has no build for this computer ({platform}).",
+            "message": f"Alberuni {m.version} has no build for this computer ({platform}).",
         }
     return Found(m, asset, feed.download_base + f"/{feed.repo}/releases/tag/{tag}")
 
@@ -596,7 +609,13 @@ def cmd_update(args) -> int:
     except UpdateError as exc:
         # The releases page, so the app can offer "View releases".
         env = os.environ
-        repo = env.get(REPO_ENV) or env.get(REPO_ENV_ALIAS) or FEED_REPO
+        repo = (
+            env.get(ALBERUNI_REPO_ENV)
+            or env.get(ALBERUNI_REPO_ENV_ALIAS)
+            or env.get(REPO_ENV)
+            or env.get(REPO_ENV_ALIAS)
+            or FEED_REPO
+        )
         if not REPO_SLUG.fullmatch(repo):
             repo = FEED_REPO
         out = {"status": "error", "current": current, "error": str(exc), "releases_url": Feed(repo=repo).releases_page}
@@ -615,8 +634,8 @@ def cmd_update(args) -> int:
 
 def _sentence(out: dict) -> str:
     if out["status"] == "downloaded":
-        return f"Freefall {out['version']} downloaded and verified: {out['path']}"
-    return f"Freefall {out['version']} is available (you have {out['current']}). Notes: {out['notes_url']}"
+        return f"Alberuni {out['version']} downloaded and verified: {out['path']}"
+    return f"Alberuni {out['version']} is available (you have {out['current']}). Notes: {out['notes_url']}"
 
 
 def _own_version() -> str:

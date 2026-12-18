@@ -464,7 +464,7 @@ mod tests {
         // Wayland without GlobalShortcuts, or a cancelled bind dialog: no monitor.
         for mode in [Mode::DryRun, Mode::Guide] {
             let (client_end, mut brain) = mem_pair();
-            let created = r#"{"type":"session.created","id":"e","session":"s_1","ts":1.0,"data":{"session":"s_1","brain":"freefall/0.2"}}"#;
+            let created = r#"{"type":"session.created","id":"e","session":"s_1","ts":1.0,"data":{"session":"s_1","brain":"alberuni/0.3"}}"#;
             brain.send_text(created.into()).unwrap();
             let mut cfg = ClientConfig::new(CLIENT_NAME);
             cfg.mode = mode;

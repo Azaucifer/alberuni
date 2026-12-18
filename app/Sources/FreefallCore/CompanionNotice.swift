@@ -115,7 +115,7 @@ public struct CompanionNotice: Equatable, Sendable {
     /// Back after a lost connection.
     public static let reconnected = CompanionNotice(
         short: "Back online",
-        full: "Freefall is connected to the brain again. A task that was running when the connection dropped was stopped; ask again to run it.")
+        full: "Alberuni is connected to the brain again. A task that was running when the connection dropped was stopped; ask again to run it.")
 
     /// Every try failed: the user decides what next.
     public static func gaveUp(reason: String, tries: Int) -> CompanionNotice {

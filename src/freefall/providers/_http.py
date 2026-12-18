@@ -30,7 +30,7 @@ def timeout_for(url: str) -> httpx.Timeout:
     return LOCAL_TIMEOUT if host and _is_loopback(host) else DEFAULT_TIMEOUT
 
 
-USER_AGENT = "freefall/0.1"
+USER_AGENT = "alberuni/0.3"
 
 # base URL -> (event loop, pooled client). An httpx.AsyncClient belongs to
 # the loop that first used it (its pool holds loop-owned sockets and locks),
@@ -120,7 +120,7 @@ def model_not_found_hint(model_spec: str) -> str:
     vendor = model_spec.partition(":")[0]
     return (
         f' Freefall asked this server for the model "{model_spec}", from the `provider` setting.'
-        " Pick a model the server has: in the app, Settings > Models; in ~/.config/freefall/config.toml,"
+        " Pick a model the server has: in the app, Settings > Models; in ~/.config/alberuni/config.toml,"
         f' provider = "{vendor}:<model name>".'
     )
 

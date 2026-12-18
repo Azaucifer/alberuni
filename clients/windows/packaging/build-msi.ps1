@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Build the Freefall MSI for Windows x64: the client and the bundled brain.
+  Build the Alberuni MSI for Windows x64: the client and the bundled brain.
 
 .DESCRIPTION
   1. cargo build --locked --release of freefall-windows.
@@ -15,7 +15,7 @@
      (--require-hashes --no-deps, wheels only, PyPI only, no pip config), then
      the brain built offline from this checkout, by a host Python of the same
      minor version (the embeddable one has no pip).
-  4. WiX Toolset 5 (pinned) builds out\Freefall-<version>-x64.msi.
+  4. WiX Toolset 5 (pinned) builds out\Alberuni-<version>-x64.msi.
 
   It builds a file. It does not sign, upload or publish anything. It prints
   the shipped executables, DLLs and .pyd files that are not signed (the
@@ -36,23 +36,29 @@ param(
   [string] $Version = "0.3.0",
   [string] $WixVersion = "5.0.2",
   # Packaging inputs. Override by parameter or environment variable; the
-  # defaults keep the Freefall identity.
-  [string] $ProductName = "Freefall",
-  [string] $Manufacturer = "Freefall",
-  [string] $UpgradeCode = "8CE23E8A-4ACA-422D-93C7-FC73103F1D20",
-  [string] $FeedRepo = "walidboulanouar/freefall",
+  # defaults keep the Alberuni identity (override with ALBERUNI_* or legacy FREEFALL_*).
+  [string] $ProductName = "Alberuni",
+  [string] $Manufacturer = "Achanent Private Limited",
+  [string] $UpgradeCode = "5509B68C-201E-486D-B750-09A684B1ED8A",
+  [string] $FeedRepo = "Azaucifer/alberuni",
   [string] $MsiName = ""
 )
 
 $ErrorActionPreference = "Stop"
 Set-StrictMode -Version Latest
 
-if ($env:FREEFALL_PRODUCT_NAME) { $ProductName = $env:FREEFALL_PRODUCT_NAME }
-if ($env:FREEFALL_MANUFACTURER) { $Manufacturer = $env:FREEFALL_MANUFACTURER }
-if ($env:FREEFALL_UPGRADE_CODE) { $UpgradeCode = $env:FREEFALL_UPGRADE_CODE }
-if ($env:FREEFALL_FEED_REPO) { $FeedRepo = $env:FREEFALL_FEED_REPO }
+if ($env:ALBERUNI_PRODUCT_NAME) { $ProductName = $env:ALBERUNI_PRODUCT_NAME }
+elseif ($env:FREEFALL_PRODUCT_NAME) { $ProductName = $env:FREEFALL_PRODUCT_NAME }
+if ($env:ALBERUNI_MANUFACTURER) { $Manufacturer = $env:ALBERUNI_MANUFACTURER }
+elseif ($env:FREEFALL_MANUFACTURER) { $Manufacturer = $env:FREEFALL_MANUFACTURER }
+if ($env:ALBERUNI_UPGRADE_CODE) { $UpgradeCode = $env:ALBERUNI_UPGRADE_CODE }
+elseif ($env:FREEFALL_UPGRADE_CODE) { $UpgradeCode = $env:FREEFALL_UPGRADE_CODE }
+if ($env:ALBERUNI_FEED_REPO) { $FeedRepo = $env:ALBERUNI_FEED_REPO }
+elseif ($env:ALBERUNI_UPDATE_REPO) { $FeedRepo = $env:ALBERUNI_UPDATE_REPO }
+elseif ($env:FREEFALL_FEED_REPO) { $FeedRepo = $env:FREEFALL_FEED_REPO }
 elseif ($env:FREEFALL_UPDATE_REPO) { $FeedRepo = $env:FREEFALL_UPDATE_REPO }
-if ($env:FREEFALL_MSI_NAME) { $MsiName = $env:FREEFALL_MSI_NAME }
+if ($env:ALBERUNI_MSI_NAME) { $MsiName = $env:ALBERUNI_MSI_NAME }
+elseif ($env:FREEFALL_MSI_NAME) { $MsiName = $env:FREEFALL_MSI_NAME }
 if (-not $MsiName) { $MsiName = "$ProductName-$Version-x64.msi" }
 
 $Here = $PSScriptRoot
@@ -279,7 +285,7 @@ $Body = $LicenseText.Replace('\', '\\').Replace('{', '\{').Replace('}', '\}') -r
 $Needles = @($Root, $Stage) | ForEach-Object { $_; $_.Replace('\', '/') } | Select-Object -Unique
 $CargoNeedles = @($CargoHome) | ForEach-Object { $_; $_.Replace('\', '/') } | Select-Object -Unique
 $Own = @(Get-ChildItem -LiteralPath (Join-Path $Stage "bin") -Recurse -File) +
-  @(Get-ChildItem -LiteralPath $SitePackages -Directory | Where-Object { $_.Name -eq "freefall" -or $_.Name -like "freefall-*.dist-info" } |
+  @(Get-ChildItem -LiteralPath $SitePackages -Directory | Where-Object { $_.Name -eq "freefall" -or $_.Name -eq "alberuni" -or $_.Name -like "freefall-*.dist-info" -or $_.Name -like "alberuni-*.dist-info" } |
     Get-ChildItem -Recurse -File) +
   @(Get-Item -LiteralPath (Join-Path $Stage "freefall-brain.cmd"))
 if ($Own.Count -lt 3) { throw "the files to check for the cargo home were not found" }

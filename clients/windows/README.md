@@ -140,8 +140,8 @@ and `freefall-windows` both work by name in a new terminal (public #1105).
 - **The brain proves it is ours.** A brain the client or the Start menu entry
   starts gets a fresh 32-byte owner token in `FREEFALL_OWNER_TOKEN` (the
   entry makes it with the bundled Python). Every client run sends a fresh
-  nonce and HMAC-SHA256(token, "freefall owner app\n" + nonce) in
-  `session.create` and needs HMAC-SHA256(token, "freefall owner brain\n" +
+  nonce and HMAC-SHA256(token, "alberuni owner app\n" + nonce) in
+  `session.create` and needs HMAC-SHA256(token, "alberuni owner brain\n" +
   nonce) back in `session.created`: the Mac app's handshake. Until then the
   client acts on nothing the brain sends (no command, element table or
   confirmation reply), and without it the run stops with "brain not

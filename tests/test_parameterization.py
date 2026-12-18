@@ -64,10 +64,10 @@ def test_loopback_feed_carries_manifest_and_user_agent():
 def test_packaging_defaults_and_overrides_are_present():
     build = (PKG / "build-msi.ps1").read_text(encoding="utf-8")
     for needle in (
-        '[string] $ProductName = "Freefall"',
-        '[string] $Manufacturer = "Freefall"',
-        '[string] $UpgradeCode = "8CE23E8A-4ACA-422D-93C7-FC73103F1D20"',
-        '[string] $FeedRepo = "walidboulanouar/freefall"',
+        '[string] $ProductName = "Alberuni"',
+        '[string] $Manufacturer = "Achanent Private Limited"',
+        '[string] $UpgradeCode = "5509B68C-201E-486D-B750-09A684B1ED8A"',
+        '[string] $FeedRepo = "Azaucifer/alberuni"',
         "FREEFALL_PRODUCT_NAME",
         "FREEFALL_MANUFACTURER",
         "FREEFALL_UPGRADE_CODE",
@@ -90,19 +90,19 @@ def test_packaging_defaults_and_overrides_are_present():
         assert needle in wxs, needle
 
     check = (PKG / "check-msi.ps1").read_text(encoding="utf-8")
-    for needle in ('[string] $ProductName = "Freefall"', '[string] $Manufacturer = "Freefall"', "FREEFALL_PRODUCT_NAME"):
+    for needle in ('[string] $ProductName = "Alberuni"', '[string] $Manufacturer = "Achanent Private Limited"', "ALBERUNI_PRODUCT_NAME", "FREEFALL_PRODUCT_NAME"):
         assert needle in check, needle
 
     appimage = (ROOT / "clients/linux/packaging/build-appimage.sh").read_text(encoding="utf-8")
-    for needle in ("FREEFALL_PRODUCT_NAME", "FREEFALL_APPIMAGE_NAME", "${FREEFALL_PRODUCT_NAME:-Freefall}"):
+    for needle in ("ALBERUNI_PRODUCT_NAME", "FREEFALL_PRODUCT_NAME", "FREEFALL_APPIMAGE_NAME", "Alberuni"):
         assert needle in appimage, needle
 
     dmg = (ROOT / "scripts/build_dmg.sh").read_text(encoding="utf-8")
-    for needle in ("FREEFALL_PRODUCT_NAME", "FREEFALL_DMG_NAME", "${FREEFALL_PRODUCT_NAME:-Freefall}"):
+    for needle in ("ALBERUNI_PRODUCT_NAME", "FREEFALL_PRODUCT_NAME", "FREEFALL_DMG_NAME", "Alberuni"):
         assert needle in dmg, needle
 
     bundle = (ROOT / "app/scripts/bundle.sh").read_text(encoding="utf-8")
-    for needle in ("FREEFALL_PRODUCT_NAME", "FREEFALL_APP_NAME", "providers.json"):
+    for needle in ("ALBERUNI_PRODUCT_NAME", "FREEFALL_PRODUCT_NAME", "FREEFALL_APP_NAME", "providers.json"):
         assert needle in bundle, needle
 
 

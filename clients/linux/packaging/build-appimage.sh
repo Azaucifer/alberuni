@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build Freefall-x86_64.AppImage: the Linux client plus the brain on a
+# Build Alberuni-x86_64.AppImage: the Linux client plus the brain on a
 # standalone CPython, in one file. Builds only; never uploads or publishes.
 #
 #   clients/linux/packaging/build-appimage.sh [--no-pipewire]
@@ -9,13 +9,13 @@
 # pinned and checked against its SHA-256 before use; the brain's Python
 # dependencies are the exact pins in pyproject.toml, wheels only.
 #
-# Output: .scratch/appimage/Freefall-x86_64.AppImage
+# Output: .scratch/appimage/Alberuni-x86_64.AppImage
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "$0")/../../.." && pwd)
-# Packaging inputs (environment overrides keep the Freefall defaults).
-PRODUCT="${FREEFALL_PRODUCT_NAME:-Freefall}"
-APPIMAGE_NAME="${FREEFALL_APPIMAGE_NAME:-$PRODUCT-x86_64.AppImage}"
+# Packaging inputs (ALBERUNI_* or legacy FREEFALL_* env overrides keep the Alberuni defaults).
+PRODUCT="${ALBERUNI_PRODUCT_NAME:-${FREEFALL_PRODUCT_NAME:-Alberuni}}"
+APPIMAGE_NAME="${ALBERUNI_APPIMAGE_NAME:-${FREEFALL_APPIMAGE_NAME:-$PRODUCT-x86_64.AppImage}}"
 OUT="$ROOT/.scratch/appimage"
 CACHE="$OUT/cache"
 APPDIR="$OUT/${FREEFALL_APPDIR_NAME:-$PRODUCT.AppDir}"
@@ -78,7 +78,7 @@ tar -xzf "$(fetch "$PYTHON")" -C "$APPDIR"   # extracts python/
 
 echo "4/6 brain and its pinned dependencies (wheels only)"
 "$APPDIR/python/bin/python3" -I -m pip install --disable-pip-version-check --no-cache-dir --no-compile \
-  --only-binary ':all:' --no-binary freefall "$ROOT"
+  --only-binary ':all:' --no-binary alberuni "$ROOT"
 # No microphone package, no tests, no caches in the image.
 find "$APPDIR/python" -name '__pycache__' -type d -prune -exec rm -rf {} +
 # pip records where a local project came from (direct_url.json holds the

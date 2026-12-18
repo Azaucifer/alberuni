@@ -1,13 +1,13 @@
 <#
 .SYNOPSIS
-  Install the built Freefall MSI, check what a user sees, then remove it.
+  Install the built Alberuni MSI, check what a user sees, then remove it.
 
 .DESCRIPTION
   For a throwaway Windows machine (the msi CI job), run as administrator. It
   installs the MSI silently and checks:
-  - Apps and features lists Freefall (an uninstall entry named Freefall, with
+  - Apps and features lists Alberuni (an uninstall entry named Alberuni, with
     its version and the uninstall command);
-  - the Start menu entry "Freefall" points at freefall.cmd in the install folder;
+  - the Start menu entry "Alberuni" points at freefall.cmd in the install folder;
   - the installed files are there, and the installed brain imports, with the
     parts of pywin32 that mcp uses;
   - bin\ is on the machine PATH, and freefall-brain.cmd and freefall-windows.exe
@@ -17,22 +17,24 @@
   Both msiexec logs are written next to the MSI.
 
 .EXAMPLE
-  pwsh clients/windows/packaging/check-msi.ps1 -Msi clients/windows/packaging/out/Freefall-0.3.0-x64.msi
+  pwsh clients/windows/packaging/check-msi.ps1 -Msi clients/windows/packaging/out/Alberuni-0.3.0-x64.msi
 #>
 param(
   [Parameter(Mandatory = $true)] [string] $Msi,
   # Default: the version in the file name build-msi.ps1 gives it.
   [string] $Version = "",
-  # Packaging inputs (environment overrides keep the Freefall defaults).
-  [string] $ProductName = "Freefall",
-  [string] $Manufacturer = "Freefall"
+  # Packaging inputs (ALBERUNI_* or legacy FREEFALL_* env overrides keep the Alberuni defaults).
+  [string] $ProductName = "Alberuni",
+  [string] $Manufacturer = "Achanent Private Limited"
 )
 
 $ErrorActionPreference = "Stop"
 Set-StrictMode -Version Latest
 
-if ($env:FREEFALL_PRODUCT_NAME) { $ProductName = $env:FREEFALL_PRODUCT_NAME }
-if ($env:FREEFALL_MANUFACTURER) { $Manufacturer = $env:FREEFALL_MANUFACTURER }
+if ($env:ALBERUNI_PRODUCT_NAME) { $ProductName = $env:ALBERUNI_PRODUCT_NAME }
+elseif ($env:FREEFALL_PRODUCT_NAME) { $ProductName = $env:FREEFALL_PRODUCT_NAME }
+if ($env:ALBERUNI_MANUFACTURER) { $Manufacturer = $env:ALBERUNI_MANUFACTURER }
+elseif ($env:FREEFALL_MANUFACTURER) { $Manufacturer = $env:FREEFALL_MANUFACTURER }
 $Msi = (Resolve-Path -LiteralPath $Msi).Path
 if (-not $Version) {
   if ((Split-Path -Leaf $Msi) -notmatch ('^' + [regex]::Escape($ProductName) + '-([0-9]+\.[0-9]+\.[0-9]+)-x64\.msi$')) { throw "pass -Version: no version in the file name $Msi" }

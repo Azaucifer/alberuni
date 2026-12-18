@@ -80,9 +80,9 @@ pub fn bound_trigger(shortcuts: &[(String, String)]) -> Result<String, String> {
 /// The app id Freefall registers with the portal before binding the stop
 /// shortcut (public #906): GNOME refuses BindShortcuts from an unregistered
 /// host app with "An app id is required". The portal accepts an id only when
-/// a `.desktop` file of that basename is installed, so FREEFALL_APP_ID names
-/// another one (for example the id a package manager gave the AppImage).
-pub const DEFAULT_APP_ID: &str = "ai.freefall.app";
+/// a `.desktop` file of that basename is installed, so ALBERUNI_APP_ID (or
+/// legacy FREEFALL_APP_ID) names another one (for example the id a package manager gave the AppImage).
+pub const DEFAULT_APP_ID: &str = "ai.alberuni.app";
 
 pub fn app_id(env: Option<String>) -> String {
     env.map(|s| s.trim().to_string())
@@ -99,7 +99,7 @@ pub fn bind_error(err: String, app_id: &str, registered: &Result<(), String>) ->
         Ok(()) => err,
         Err(why) => format!(
             "{err}; registering the portal app id {app_id:?} failed ({why}): install {app_id}.desktop \
-             or set FREEFALL_APP_ID to the id of an installed .desktop file"
+             or set ALBERUNI_APP_ID (or FREEFALL_APP_ID) to the id of an installed .desktop file"
         ),
     }
 }
@@ -192,10 +192,10 @@ mod tests {
         // public #906: GNOME refuses BindShortcuts with "An app id is required".
         let bind = "An app id is required".to_string();
         assert_eq!(bind_error(bind.clone(), DEFAULT_APP_ID, &Ok(())), bind);
-        let e = bind_error(bind, "ai.freefall.app", &Err("App info not found".into()));
+        let e = bind_error(bind, "ai.alberuni.app", &Err("App info not found".into()));
         assert!(e.starts_with("An app id is required; registering"), "{e}");
         assert!(
-            e.contains("ai.freefall.app.desktop") && e.contains("FREEFALL_APP_ID"),
+            e.contains("ai.alberuni.app.desktop") && e.contains("ALBERUNI_APP_ID"),
             "{e}"
         );
     }

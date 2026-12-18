@@ -470,7 +470,7 @@ struct SettingsView: View {
             Toggle(isOn: $state.companion.memoryEnabled) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Remember my recent tasks and preferences")
-                    Text("Kept only on this Mac in ~/.freefall/memory.json (readable by you alone). A short summary goes to the model you picked with each request, so it plans with your context. Nothing else leaves the Mac.")
+                    Text("Kept only on this Mac in ~/.alberuni/memory.json (or the legacy ~/.freefall/memory.json) (readable by you alone). A short summary goes to the model you picked with each request, so it plans with your context. Nothing else leaves the Mac.")
                         .font(T.callout).foregroundStyle(P.ink2)
                 }
             }

@@ -46,6 +46,8 @@ from glob import glob
 from pathlib import Path
 from typing import Any, AsyncIterator, Callable, Sequence
 
+from .. import identity
+
 from .. import __version__
 from .base import Delta, Frame, Message, ProviderError, StreamTiming, ToolSpec
 
@@ -251,7 +253,7 @@ def find_codex(config: Any = None, env: dict[str, str] | None = None, home: Path
     if ownership_issue():
         return None
     env = os.environ if env is None else env
-    explicit = (getattr(config, "codex_bin", "") or env.get("FREEFALL_CODEX_BIN") or "").strip()
+    explicit = (getattr(config, "codex_bin", "") or env.get("ALBERUNI_CODEX_BIN") or env.get("FREEFALL_CODEX_BIN") or "").strip()
     if explicit:
         p = os.path.expanduser(explicit)
         return trusted_executable(p) if os.path.isabs(p) else None
@@ -571,7 +573,7 @@ class CodexClient:
         await self.request(
             "initialize",
             {
-                "clientInfo": {"name": "freefall", "title": "Freefall", "version": __version__},
+                "clientInfo": {"name": "alberuni", "title": "Alberuni", "version": __version__},
                 "capabilities": {"experimentalApi": True},  # needed for dynamicTools
             },
             timeout=30,
@@ -796,7 +798,7 @@ class ChatGPTProvider:
             "ephemeral": True,
             "dynamicTools": [TOOL_SPEC],
             "config": {"web_search": "disabled"},
-            "serviceName": "freefall",
+            "serviceName": "alberuni",
         }
         if self.workdir:
             p["cwd"] = self.workdir
@@ -953,7 +955,7 @@ class ChatGPTProvider:
 
 
 def create(model: str, config: Any) -> ChatGPTProvider:
-    data_dir = Path(getattr(config, "data_dir", "") or Path.home() / ".freefall").expanduser()
+    data_dir = Path(getattr(config, "data_dir", "") or identity.default_data_dir()).expanduser()
     return ChatGPTProvider(
         model,
         codex_bin=find_codex(config),

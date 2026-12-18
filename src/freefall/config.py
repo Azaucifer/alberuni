@@ -1,7 +1,8 @@
 """Typed configuration from TOML + environment + CLI overrides.
 
 Lookup order (later wins): defaults, ~/.config/freefall/config.toml,
-./freefall.toml, environment (FREEFALL_*), CLI flags. The
+~/.config/alberuni/config.toml, ./freefall.toml, ./alberuni.toml, environment
+(ALBERUNI_*, then legacy FREEFALL_*), CLI flags. The
 working-directory file may not set keys, endpoints or safety settings
 (CWD_CONFIG_UNTRUSTED).
 
@@ -22,6 +23,8 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
 
+from . import identity
+
 # vendor -> env var names tried in order
 DEFAULT_KEY_ENVS: dict[str, list[str]] = {
     "openai": ["OPENAI_API_KEY"],
@@ -40,7 +43,7 @@ DEFAULT_KEY_ENVS: dict[str, list[str]] = {
     "typesafe": ["TYPESAFE_API_KEY"],
     "dashscope": ["DASHSCOPE_API_KEY"],
     # Bearer key of a dexter-server started with DEXTER_SERVER_KEY (optional).
-    "dexter": ["FREEFALL_DEXTER_KEY"],
+    "dexter": ["ALBERUNI_DEXTER_KEY", "FREEFALL_DEXTER_KEY"],
 }
 
 DEFAULT_BASE_URLS: dict[str, str] = {
@@ -59,19 +62,25 @@ DEFAULT_BASE_URLS: dict[str, str] = {
     "whisper-local": "http://127.0.0.1:8178/v1",
 }
 
-FREEFALL_ENVS = {
-    "FREEFALL_POINTER": "pointer",
-    "FREEFALL_DEXTER_URL": "dexter_url",
-    "FREEFALL_POINTER_GUARD_BOX": "pointer_guard_box",
-    "FREEFALL_DEXTER_ALLOW_CLEARTEXT": "dexter_allow_cleartext",
+CONFIG_ENV_FIELDS = {
+    "POINTER": "pointer",
+    "DEXTER_URL": "dexter_url",
+    "POINTER_GUARD_BOX": "pointer_guard_box",
+    "DEXTER_ALLOW_CLEARTEXT": "dexter_allow_cleartext",
 }
+# Kept for compatibility: the legacy Freefall names of the same env fields.
+FREEFALL_ENVS = {f"FREEFALL_{suffix}": field for suffix, field in CONFIG_ENV_FIELDS.items()}
 
 # A config file is a page of settings, not a data file: cap what is read so a
 # path that is a device or a runaway file cannot be pulled into memory.
 MAX_CONFIG_BYTES = 1024 * 1024
-CWD_CONFIG = Path("freefall.toml")
+CWD_CONFIG = Path("alberuni.toml")
+LEGACY_CWD_CONFIG = Path("freefall.toml")
+CWD_CONFIGS = (CWD_CONFIG, LEGACY_CWD_CONFIG)
 CONFIG_PATHS = [
     Path.home() / ".config" / "freefall" / "config.toml",
+    Path.home() / ".config" / "alberuni" / "config.toml",
+    LEGACY_CWD_CONFIG,
     CWD_CONFIG,
 ]
 # A config file in the working directory can ride along with a cloned repo.
@@ -288,7 +297,7 @@ class Config:
     # storage
     runs_dir: str = "runs"
     log_sessions: bool = False  # serve: write one JSONL timing log per app session to runs_dir
-    data_dir: str = str(Path.home() / ".freefall")
+    data_dir: str = field(default_factory=lambda: str(identity.default_data_dir()))
     # Per-app notes (data_dir/app-notes.json, `freefall notes`): sent to the
     # model only for the app they are written for. False: never sent. A
     # client can turn them off per session (session.create `app_notes: false`).
@@ -332,7 +341,7 @@ class Config:
         """The configured URL before check_base_url. Only for callers with a
         stricter check of their own (whisper-local: loopback only, in
         audio/stt.loopback_url)."""
-        env = os.environ.get(f"FREEFALL_{vendor.upper().replace('-', '_')}_BASE_URL")
+        env = identity.env_get(f"{vendor.upper().replace('-', '_')}_BASE_URL")
         return (env or self.base_urls.get(vendor) or "").rstrip("/")
 
     def ollama_think(self, model: str) -> bool:
@@ -564,7 +573,7 @@ def load_config(
         try:
             # Windows PowerShell 5.1 writes a leading BOM with -Encoding UTF8.
             data = tomllib.loads(p.read_bytes().decode("utf-8-sig"))
-            if path is None and p == CWD_CONFIG:
+            if path is None and p in CWD_CONFIGS:
                 data = _only_adds_exclusions(cfg, _untrusted(data))
             named |= _apply(cfg, data)
         except (OSError, ValueError) as exc:
@@ -573,15 +582,20 @@ def load_config(
     for f in fields(cfg):
         if f.name in INTERNAL_FIELDS:
             continue
-        env = f"FREEFALL_{f.name.upper()}"
-        raw = os.environ.get(env)
-        if raw is not None and not isinstance(getattr(cfg, f.name), dict):
-            setattr(cfg, f.name, _coerce(getattr(cfg, f.name), raw, env))
-            named.add(f.name)
-    for env, name in FREEFALL_ENVS.items():
-        if os.environ.get(env):
-            setattr(cfg, name, _coerce(getattr(cfg, name), os.environ[env], env))
-            named.add(name)
+        for prefix in (identity.ENV_PREFIX, identity.LEGACY_ENV_PREFIX):
+            env = f"{prefix}{f.name.upper()}"
+            raw = os.environ.get(env)
+            if raw is not None and not isinstance(getattr(cfg, f.name), dict):
+                setattr(cfg, f.name, _coerce(getattr(cfg, f.name), raw, env))
+                named.add(f.name)
+                break
+    for suffix, name in CONFIG_ENV_FIELDS.items():
+        for env_name in identity.env_names(suffix):
+            raw = os.environ.get(env_name)
+            if raw:
+                setattr(cfg, name, _coerce(getattr(cfg, name), raw, env_name))
+                named.add(name)
+                break
     if overrides:
         named |= _apply(cfg, {k: v for k, v in overrides.items() if v is not None})
     if app_provider and not (overrides or {}).get("provider"):

@@ -39,7 +39,7 @@
     </ComponentGroup>
 
     <Component Id="PathEntry" Directory="INSTALLFOLDER" Guid="5B0D6E43-2C55-4B7A-9E0E-4C1E8F0B9A21">
-      <Environment Id="FreefallPath" Name="PATH" Value="[INSTALLFOLDER]bin" Permanent="no" Part="last" Action="set" System="yes" />
+      <Environment Id="AlberuniPath" Name="PATH" Value="[INSTALLFOLDER]bin" Permanent="no" Part="last" Action="set" System="yes" />
     </Component>
 
     <!-- The Start menu entry, for all users (ProgramMenuFolder is the common
@@ -48,7 +48,7 @@
          key path under HKCU (ICE43), as in WiX's own Start menu example. -->
     <StandardDirectory Id="ProgramMenuFolder">
       <Component Id="StartMenuEntry" Guid="3F6C1B7A-9D2E-4E51-A8C4-6B0F2D9E7C13">
-        <Shortcut Id="FreefallStart"
+        <Shortcut Id="AlberuniStart"
                   Name="$(var.ProductName)"
                   Description="Start the $(var.ProductName) brain and give it tasks"
                   Target="[INSTALLFOLDER]freefall.cmd"

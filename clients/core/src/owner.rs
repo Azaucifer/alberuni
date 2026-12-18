@@ -1,9 +1,9 @@
 //! The owner proof between a launcher-started brain and this client, the
 //! same handshake as the Mac app (`BrainLaunch.ownerProof`) and the brain
 //! (`server/__init__.py`): whoever starts the brain gives it a fresh random
-//! token in `FREEFALL_OWNER_TOKEN`. The client sends a fresh nonce and
-//! HMAC-SHA256(token, "freefall owner app\n" + nonce) in `session.create`;
-//! the brain answers HMAC-SHA256(token, "freefall owner brain\n" + nonce) in
+//! token in `FREEFALL_OWNER_TOKEN` (or `ALBERUNI_OWNER_TOKEN`). The client sends a fresh nonce and
+//! HMAC-SHA256(token, "alberuni owner app\n" + nonce) in `session.create`;
+//! the brain answers HMAC-SHA256(token, "alberuni owner brain\n" + nonce) in
 //! `session.created`. The token itself never crosses the socket, and a
 //! program that only holds the port cannot answer.
 
@@ -28,8 +28,8 @@ pub enum Role {
 impl Role {
     fn label(self) -> &'static [u8] {
         match self {
-            Role::App => b"freefall owner app\n",
-            Role::Brain => b"freefall owner brain\n",
+            Role::App => b"alberuni owner app\n",
+            Role::Brain => b"alberuni owner brain\n",
         }
     }
 }
@@ -269,7 +269,7 @@ mod tests {
 
     #[test]
     fn proofs_are_the_brains_proofs() {
-        // Python: hmac.new(b"t" * 32, b"freefall owner app\n" + b"n" * 32, sha256).hexdigest()
+        // Python: hmac.new(b"t" * 32, b"alberuni owner app\n" + b"n" * 32, sha256).hexdigest()
         let token = "t".repeat(32);
         let nonce = "n".repeat(32);
         let app = proof(&token, Role::App, &nonce);
@@ -280,8 +280,8 @@ mod tests {
     }
 
     // Computed with the brain's own owner_proof (server/__init__.py).
-    const PY_APP: &str = "414478ee5e3b3849c5c20943ae231d5df63f434a806eda17eb925f534425b349";
-    const PY_BRAIN: &str = "7347298f512ba4252d77c5c7b308848cf08b82624d70ba197e0e83f342a32351";
+    const PY_APP: &str = "b9337bd366056c6a73a423d08258a4ed0a688a03e174ddd5d0715a7c2984c892";
+    const PY_BRAIN: &str = "a94c8417ad3a1f8363158cbc6f72b868a431d9f14d750e1d13f97480548d9e25";
 
     #[test]
     fn random_hex_is_fresh_and_long_enough_for_the_brain() {

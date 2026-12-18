@@ -194,7 +194,7 @@ pub struct SessionCreate {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub platform: Option<String>,
     /// The owner proof of a client whose launcher started the brain: a
-    /// fresh nonce and HMAC-SHA256(token, "freefall owner app\n" + nonce).
+    /// fresh nonce and HMAC-SHA256(token, "alberuni owner app\n" + nonce).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub owner_nonce: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -342,7 +342,7 @@ pub struct SessionCreated {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub voice_local: Option<bool>,
     /// The brain's answer to the owner proof: HMAC-SHA256(token,
-    /// "freefall owner brain\n" + nonce). Absent when no proof was asked or
+    /// "alberuni owner brain\n" + nonce). Absent when no proof was asked or
     /// the brain holds no token.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub owner_proof: Option<String>,

@@ -27,9 +27,9 @@ from freefall.update import FEED_REPO as REPO  # the one place the feed repo is 
 
 MANIFEST = "freefall-update.json"
 NAMES = {
-    "macos-arm64": "Freefall-macOS.dmg",
-    "windows-x64": "Freefall-windows-x64.msi",
-    "linux-x86_64": "Freefall-linux-x86_64.AppImage",
+    "macos-arm64": "Alberuni-macOS.dmg",
+    "windows-x64": "Alberuni-windows-x64.msi",
+    "linux-x86_64": "Alberuni-linux-x86_64.AppImage",
 }
 
 

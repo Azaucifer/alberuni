@@ -5,7 +5,7 @@ to Program Files and added bin\\ to PATH, so to a new user it looked like
 nothing happened. The installer now shows the license, its progress and a
 last page that names the install folder; a Start menu entry starts the brain
 and asks for tasks through a cmd launcher (no new program); and Apps and
-features lists Freefall. The CI and release msi jobs install the built MSI,
+features lists Alberuni. The CI and release msi jobs install the built MSI,
 check all of that and remove it (check-msi.ps1). These tests read the files;
 the MSI is built and installed on Windows in CI.
 """
@@ -38,16 +38,16 @@ def wxs() -> ET.Element:
 
 def test_the_package_keeps_its_identity():
     pkg = wxs().find(f"{W}Package")
-    # The same upgrade code, so a new MSI upgrades the v0.2.0 one in place.
-    # The values come from build-msi.ps1, whose defaults are Freefall's.
+    # A new Alberuni upgrade code, so the MSI upgrades later Alberuni builds.
+    # The values come from build-msi.ps1, whose defaults are Alberuni's.
     assert pkg.get("UpgradeCode") == "$(var.UpgradeCode)"
     assert pkg.get("Name") == "$(var.ProductName)" and pkg.get("Manufacturer") == "$(var.Manufacturer)"
     assert pkg.get("Scope") == "perMachine"
     assert pkg.find(f"{W}MajorUpgrade") is not None
-    assert '[string] $ProductName = "Freefall"' in SCRIPT
-    assert '[string] $Manufacturer = "Freefall"' in SCRIPT
-    assert '[string] $UpgradeCode = "8CE23E8A-4ACA-422D-93C7-FC73103F1D20"' in SCRIPT
-    assert '[string] $FeedRepo = "walidboulanouar/freefall"' in SCRIPT
+    assert '[string] $ProductName = "Alberuni"' in SCRIPT
+    assert '[string] $Manufacturer = "Achanent Private Limited"' in SCRIPT
+    assert '[string] $UpgradeCode = "5509B68C-201E-486D-B750-09A684B1ED8A"' in SCRIPT
+    assert '[string] $FeedRepo = "Azaucifer/alberuni"' in SCRIPT
 
 
 def test_a_start_menu_entry_runs_the_launcher():
@@ -222,7 +222,7 @@ def test_the_launcher_starts_the_brain_once_and_runs_tasks_in_dry_run():
     # Says plainly, before anything, that the Windows preview does not act yet.
     notice = START.index("It does not click or type yet.")
     assert notice < START.index('"%CLIENT%"') and "plans each task and shows what it would do" in START
-    assert 'start "Freefall brain" /min "%HERE%freefall-brain.cmd" --only-named-hosted' in body
+    assert 'start "Alberuni brain" /min "%HERE%freefall-brain.cmd" --only-named-hosted' in body
     # A typed task stays text: delayed expansion, quotes dropped, one argument.
     assert "setlocal EnableDelayedExpansion" in body and 'set "TASK=!TASK:"=!"' in body
     assert '"!CLIENT!" --text "!TASK!"' in body
@@ -252,8 +252,8 @@ def test_the_launcher_stops_when_the_client_fails_and_never_says_ready(tmp_path)
     and task prompt replaced, so nothing waits, opens or listens."""
     script = START.replace(r"bin\freefall-windows.exe", r"bin\freefall-windows.cmd")
     script = script.replace('"%CLIENT%" --fake', 'call "%CLIENT%" --fake')
-    script = script.replace('start "Freefall brain" /min "%HERE%', 'call "%HERE%')
-    script = script.replace('set /p "TASK=What should Freefall do? "', "echo TASK-PROMPT& exit /b 0")
+    script = script.replace('start "Alberuni brain" /min "%HERE%', 'call "%HERE%')
+    script = script.replace('set /p "TASK=What should Alberuni do? "', "echo TASK-PROMPT& exit /b 0")
     # The owner token comes from the bundled Python; the stand-in prints a fixed one.
     token_call = 'call "%MISSING%" -I -B -c "import secrets; print(secrets.token_hex(32))"'
     assert token_call in script
@@ -294,7 +294,7 @@ def test_the_launcher_stops_when_the_client_fails_and_never_says_ready(tmp_path)
 
     def stopped(result, *named):
         code, out, _, started = result
-        assert code == 1 and "Freefall is ready" not in out and "TASK-PROMPT" not in out and not started, out
+        assert code == 1 and "Alberuni is ready" not in out and "TASK-PROMPT" not in out and not started, out
         for text in named:
             assert text in out, (text, out)
 
@@ -302,9 +302,9 @@ def test_the_launcher_stops_when_the_client_fails_and_never_says_ready(tmp_path)
     stopped(run([], client=False), "client is missing", client)
     stopped(run([2]), "code 2:", client)
     stopped(run([-1073741515]), "code -1073741515:", client)
-    # Another Freefall's brain answers and serves only its own Freefall (exit 3):
+    # Another Alberuni's brain answers and serves only its own Alberuni (exit 3):
     # say so at once instead of starting a brain that cannot get the port.
-    stopped(run([3]), "Freefall is already running", '"Freefall brain" window')
+    stopped(run([3]), "Alberuni is already running", '"Alberuni brain" window')
     # An ERRORLEVEL variable in the environment must not stand in for the code.
     stopped(run([2], env={"ERRORLEVEL": "0"}), "code 2:", client)
     # A token left in the environment is cleared: only the fresh one reaches the brain.
@@ -315,11 +315,11 @@ def test_the_launcher_stops_when_the_client_fails_and_never_says_ready(tmp_path)
     # Unchanged: a brain that answers is reused without its files; one that
     # starts is waited for, through a crash on a retry; 61 probes then stop.
     code, out, probes, started = run([0], brain=False, python=False)
-    assert code == 0 and "Freefall is ready" in out and "TASK-PROMPT" in out and probes == 1 and not started
+    assert code == 0 and "Alberuni is ready" in out and "TASK-PROMPT" in out and probes == 1 and not started
     code, out, probes, started = run([1, -1073741819])
-    assert code == 0 and "Freefall is ready" in out and probes == 3 and started
+    assert code == 0 and "Alberuni is ready" in out and probes == 3 and started
     code, out, probes, started = run([], default=1)
-    assert code == 1 and "within a minute" in out and "Freefall is ready" not in out and probes == 61 and started
+    assert code == 1 and "within a minute" in out and "Alberuni is ready" not in out and probes == 61 and started
 
 
 def test_ci_and_release_install_check_and_remove_the_msi():

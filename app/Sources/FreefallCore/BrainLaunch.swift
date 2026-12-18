@@ -99,6 +99,7 @@ public enum BrainLaunch {
     /// The brain reads its owner token from here once at start and removes
     /// it from its environment (public #958).
     public static let ownerTokenEnv = "FREEFALL_OWNER_TOKEN"
+    public static let ownerTokenEnvAlias = "ALBERUNI_OWNER_TOKEN"
 
     /// A fresh owner token for each brain the app starts: 32 random bytes
     /// as hex. The app sends it in session.create so the brain knows the
@@ -113,8 +114,8 @@ public enum BrainLaunch {
     /// Who signs an owner proof. The two labels keep the app's proof from
     /// being replayed as the brain's (src/freefall/server/__init__.py).
     public enum OwnerRole: String, Sendable {
-        case app = "freefall owner app\n"
-        case brain = "freefall owner brain\n"
+        case app = "alberuni owner app\n"
+        case brain = "alberuni owner brain\n"
     }
 
     /// hex HMAC-SHA256(token, role + nonce). The token never crosses the
@@ -130,21 +131,21 @@ public enum BrainLaunch {
     /// would start. That program gets no session.
     public static func foreignListenerNote(url: String) -> String {
         let place = localEndpoint(url).map { "port \($0.port)" } ?? "the brain's port"
-        return "A Freefall brain this app did not start is using \(place), so Freefall did not connect to it. "
+        return "An Alberuni brain this app did not start is using \(place), so Alberuni did not connect to it. "
             + "Quit that brain, or to use a brain you started yourself, turn off Start the brain automatically "
             + "in Settings > Brain."
     }
 
     /// The brain URL's port and the next `count` are all held by other programs.
     public static func portsTakenMessage(port: Int, count: Int) -> String {
-        "Port \(port) and the next \(count) are used by other programs (not a Freefall brain), so Freefall's brain "
+        "Port \(port) and the next \(count) are used by other programs (not an Alberuni brain), so Alberuni's brain "
             + "could not start. Quit one of them (to see which: lsof -nP -iTCP:\(port) -sTCP:LISTEN), "
             + "or set another port in Settings > Brain."
     }
 
     /// What the app says when auto-start is on but the brain it started is
     /// not there to prove itself; it opens no session then.
-    public static let ownBrainMissingNote = "The brain Freefall started is not running, so Freefall did not connect. Retry, "
+    public static let ownBrainMissingNote = "The brain Alberuni started is not running, so Alberuni did not connect. Retry, "
         + "or to use a brain you started yourself, turn off Start the brain automatically in Settings > Brain."
 
     /// Constant-time comparison of two proofs.
@@ -434,7 +435,7 @@ public enum BrainLaunch {
     }
 
     public static let notInstalledMessage =
-        "Freefall could not find its brain. In the Freefall folder, run: make app"
+        "Alberuni could not find its brain. In the Alberuni folder, run: make app"
 
     /// Turn the tail of the brain's log into one plain sentence. `bundled`:
     /// the brain shipped inside the app, so the fix is a fresh download, not
@@ -443,16 +444,16 @@ public enum BrainLaunch {
         let t = logTail
         if bundled && (t.contains("No module named") || t.contains("ModuleNotFoundError")
             || t.contains("Library not loaded") || t.contains("code signature")) {
-            return "Freefall's built-in brain is damaged. Download Freefall again and replace the app."
+            return "Alberuni's built-in brain is damaged. Download Alberuni again and replace the app."
         }
         if t.contains("No module named") || t.contains("ModuleNotFoundError") {
-            return "The brain's Python setup is incomplete. In the Freefall folder, run: make app"
+            return "The brain's Python setup is incomplete. In the Alberuni folder, run: make app"
         }
         if t.contains("already in use") || t.contains("Address already in use") || t.contains("Errno 48") {
             return "Port \(port) is taken by another program. Quit it, or change the brain URL in Settings."
         }
         if t.contains("must be private") {
-            return "The folder ~/.freefall is shared with other users. Run: chmod 700 ~/.freefall"
+            return "The folder ~/.alberuni (or the legacy ~/.freefall) is shared with other users. Run: chmod 700 ~/.alberuni ~/.freefall"
         }
         if t.contains("requires a different Python") || t.contains("SyntaxError") {
             return "The brain needs Python 3.11 or newer. Run: make app"
@@ -461,6 +462,6 @@ public enum BrainLaunch {
         if let last, !last.isEmpty {
             return "The brain stopped: \(last.prefix(160))"
         }
-        return "The brain did not start. See ~/Library/Logs/Freefall/brain.log"
+        return "The brain did not start. See ~/Library/Logs/Alberuni/brain.log"
     }
 }

@@ -34,7 +34,11 @@ public final class MemoryStore {
     public private(set) var contents = Contents()
 
     public static var defaultDirectory: URL {
-        FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".freefall")
+        let home = FileManager.default.homeDirectoryForCurrentUser
+        let fresh = home.appendingPathComponent(".alberuni")
+        let legacy = home.appendingPathComponent(".freefall")
+        return FileManager.default.fileExists(atPath: fresh.path) || !FileManager.default.fileExists(atPath: legacy.path)
+            ? fresh : legacy
     }
 
     public init(directory: URL = MemoryStore.defaultDirectory) {

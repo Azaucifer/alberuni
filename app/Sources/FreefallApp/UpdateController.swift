@@ -27,7 +27,7 @@ final class UpdateController: NSObject {
     /// The menu item to keep current (title and action), set by the app delegate.
     var changed: () -> Void = {}
     private var timer: Timer?
-    private let work = DispatchQueue(label: "ai.freefall.update")
+    private let work = DispatchQueue(label: "ai.alberuni.update")
 
     /// The app's own folder; a dev or test run sets FREEFALL_UPDATE_PROFILE
     /// so it never touches the real one.

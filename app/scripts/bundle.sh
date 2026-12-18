@@ -1,5 +1,5 @@
 #!/bin/sh
-# Build Freefall.app and FixtureApp.app into app/build/.
+# Build Alberuni.app and FixtureApp.app into app/build/.
 #
 #   scripts/bundle.sh                  release build, ad-hoc signature
 #   FREEFALL_CONFIG=debug scripts/bundle.sh debug build (faster, smaller disk use)
@@ -27,8 +27,8 @@ set -eu
 cd "$(dirname "$0")/.."
 
 CONFIG="${FREEFALL_CONFIG:-release}"
-# Packaging input: app name (environment override; Freefall by default).
-APP_NAME="${FREEFALL_APP_NAME:-${FREEFALL_PRODUCT_NAME:-Freefall}}"
+# Packaging input: app name (environment override; Alberuni by default).
+APP_NAME="${ALBERUNI_APP_NAME:-${ALBERUNI_PRODUCT_NAME:-${FREEFALL_APP_NAME:-${FREEFALL_PRODUCT_NAME:-Alberuni}}}}"
 SIGN_ID="${FREEFALL_SIGN_ID:-}"
 OUT="build"
 # A secure timestamp needs a certificate Apple's timestamp server accepts; a local one has none.

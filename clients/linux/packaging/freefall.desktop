@@ -1,8 +1,8 @@
 [Desktop Entry]
 Type=Application
-Name=Freefall
+Name=Alberuni
 Comment=Open-source computer-use agent: full screen by default, Private mode for one app
-Exec=freefall
+Exec=alberuni
 Icon=freefall
 Terminal=true
 Categories=Utility;

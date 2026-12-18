@@ -1,6 +1,6 @@
 """Check the built Windows MSI and its client before anyone installs them. Stdlib only.
 
-    python3 scripts/ci/check_msi.py tables <Freefall-x.y.z-x64.msi>
+    python3 scripts/ci/check_msi.py tables <Alberuni-x.y.z-x64.msi>
     python3 scripts/ci/check_msi.py imports <freefall-windows.exe>
 
 The v0.2.0 MSI installed no launcher (no freefall.cmd, no bin\\freefall-brain.cmd),
@@ -13,7 +13,7 @@ clean Windows does not have.
 what the sources say. It fails unless the package has:
   - the launchers, the client, the brain's python.exe and LICENSE.txt, at
     their paths under the install folder;
-  - the Start menu entry "Freefall" running freefall.cmd;
+  - the Start menu entry "Alberuni" running freefall.cmd;
   - bin\\ added to PATH;
   - the setup pages (license, progress, a last page naming the folder);
   - the upgrade code of every earlier release, so it upgrades in place.
@@ -40,8 +40,13 @@ def _braced_guid(value: str | None, default: str) -> str:
     return "{" + (value or default).strip().strip("{}").upper() + "}"
 
 
-UPGRADE_CODE = _braced_guid(os.environ.get("FREEFALL_UPGRADE_CODE"), "8CE23E8A-4ACA-422D-93C7-FC73103F1D20")
-PRODUCT_NAME = os.environ.get("FREEFALL_PRODUCT_NAME") or "Freefall"
+UPGRADE_CODE = _braced_guid(
+    os.environ.get("ALBERUNI_UPGRADE_CODE") or os.environ.get("FREEFALL_UPGRADE_CODE"),
+    "5509B68C-201E-486D-B750-09A684B1ED8A",
+)
+PRODUCT_NAME = (
+    os.environ.get("ALBERUNI_PRODUCT_NAME") or os.environ.get("FREEFALL_PRODUCT_NAME") or "Alberuni"
+)
 # Paths under the install folder, compared without case.
 REQUIRED_FILES = (
     "freefall.cmd",
@@ -236,11 +241,11 @@ def problems(tables: dict[str, Table]) -> list[str]:
         c.get("Source") == "WIXUI_EXITDIALOGOPTIONALTEXT" and "[INSTALLFOLDER]" in c.get("Target", "")
         for c in tables.get("CustomAction", [])
     ):
-        out.append("the last page does not say where Freefall went (WIXUI_EXITDIALOGOPTIONALTEXT)")
+        out.append("the last page does not say where Alberuni went (WIXUI_EXITDIALOGOPTIONALTEXT)")
 
     props = {p["Property"]: p["Value"] for p in tables.get("Property", [])}
     if props.get("UpgradeCode", "").upper() != UPGRADE_CODE:
-        out.append(f"UpgradeCode is {props.get('UpgradeCode')!r}, expected {UPGRADE_CODE}: it would not upgrade 0.2.0")
+        out.append(f"UpgradeCode is {props.get('UpgradeCode')!r}, expected {UPGRADE_CODE}: it would not upgrade this product")
     return out
 
 

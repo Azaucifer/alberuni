@@ -42,19 +42,22 @@ public final class BrainProcess {
     public var bundlePath = Bundle.main.bundlePath
     public var logURL = BrainProcess.defaultLogURL
     public var baseEnvironment = ProcessInfo.processInfo.environment
-    let queue = DispatchQueue(label: "ai.freefall.brain")
+    let queue = DispatchQueue(label: "ai.alberuni.brain")
 
     public static var defaultLogURL: URL {
         let dir = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("Logs/Freefall")
+            .appendingPathComponent("Logs/Alberuni")
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         return dir.appendingPathComponent("brain.log")
     }
 
-    /// ~/Library/Application Support/Freefall/brain.json, written by `make app`.
+    /// ~/Library/Application Support/Alberuni/brain.json, written by `make app`.
     public static var installURL: URL {
-        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("Freefall/brain.json")
+        let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        let fresh = support.appendingPathComponent("Alberuni/brain.json")
+        let legacy = support.appendingPathComponent("Freefall/brain.json")
+        return FileManager.default.fileExists(atPath: fresh.path) || !FileManager.default.fileExists(atPath: legacy.path)
+            ? fresh : legacy
     }
 
     public static func readInstall() -> BrainLaunch.Install? {

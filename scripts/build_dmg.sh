@@ -1,5 +1,5 @@
 #!/bin/sh
-# Build dist/Freefall.dmg: Freefall.app with its brain inside, for a Mac with
+# Build dist/Alberuni.dmg: Alberuni.app with its brain inside, for a Mac with
 # no Command Line Tools, no Python and no clone (macOS 14+, Apple silicon).
 #
 #   scripts/build_dmg.sh             build, sign, and notarize when credentials are set
@@ -16,15 +16,15 @@
 #
 # Without FREEFALL_SIGN_ID the app and DMG are ad-hoc signed and notarization is
 # skipped (said clearly at the end). With FREEFALL_SIGN_ID and only part of the
-# notary key set, the build stops. Output: dist/Freefall.dmg, dist/SHA256SUMS.
+# notary key set, the build stops. Output: dist/Alberuni.dmg, dist/SHA256SUMS.
 # Intermediate files: build/dmg/ (FREEFALL_DMG_WORK to move it).
 set -eu
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 WORK="${FREEFALL_DMG_WORK:-$ROOT/build/dmg}"
 DIST="${FREEFALL_DMG_DIST:-$ROOT/dist}"
-# Packaging inputs (environment overrides keep the Freefall defaults).
-PRODUCT="${FREEFALL_PRODUCT_NAME:-Freefall}"
-DMG_NAME="${FREEFALL_DMG_NAME:-$PRODUCT.dmg}"
+# Packaging inputs (ALBERUNI_* or legacy FREEFALL_* env overrides keep the Alberuni defaults).
+PRODUCT="${ALBERUNI_PRODUCT_NAME:-${FREEFALL_PRODUCT_NAME:-Alberuni}}"
+DMG_NAME="${ALBERUNI_DMG_NAME:-${FREEFALL_DMG_NAME:-$PRODUCT.dmg}}"
 DMG="$DIST/$DMG_NAME"
 CHECK=0
 for arg in "$@"; do
@@ -74,7 +74,7 @@ ditto "$ROOT/app/build/$PRODUCT.app" "$STAGE/$PRODUCT.app"
 APP="$STAGE/$PRODUCT.app"
 # Debug symbols carry this machine's build paths (object files, home folder):
 # strip them before signing. check_dmg.sh greps the result for the build root.
-strip -S "$APP/Contents/MacOS/Freefall"
+strip -S "$APP/Contents/MacOS/$PRODUCT"
 
 # ---------------------------------------------------------------- brain
 step "Bundled brain (pinned runtime and dependencies)"
@@ -99,7 +99,7 @@ notarize() (  # file
 
 if [ "$MODE" = notarize ]; then
   step "Notarize and staple the app"
-  ZIP="$WORK/Freefall-notarize.zip"
+  ZIP="$WORK/$PRODUCT-notarize.zip"
   rm -f "$ZIP"
   ditto -c -k --keepParent "$APP" "$ZIP"
   notarize "$ZIP"
