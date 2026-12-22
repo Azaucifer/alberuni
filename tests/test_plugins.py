@@ -156,10 +156,7 @@ def test_licensing_is_discovery_only_and_outside_egress(monkeypatch):
 
     tree = ast.parse(Path(licensing.__file__).read_text(encoding="utf-8"))
     imported = sorted(
-        (n.module or "", alias.name)
-        for n in ast.walk(tree)
-        if isinstance(n, ast.ImportFrom)
-        for alias in n.names
+        (n.module or "", alias.name) for n in ast.walk(tree) if isinstance(n, ast.ImportFrom) for alias in n.names
     )
     assert imported == [("", "plugins"), ("__future__", "annotations"), ("typing", "Any")]
     assert not any(isinstance(n, ast.Import) for n in ast.walk(tree))

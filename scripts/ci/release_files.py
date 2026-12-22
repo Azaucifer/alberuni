@@ -18,9 +18,7 @@ from pathlib import Path
 # Packaging inputs: product name and asset names (ALBERUNI_* or legacy
 # FREEFALL_* environment overrides keep the Alberuni defaults).
 PRODUCT_NAME = os.environ.get("ALBERUNI_PRODUCT_NAME") or os.environ.get("FREEFALL_PRODUCT_NAME") or "Alberuni"
-DMG_NAME = (
-    os.environ.get("ALBERUNI_DMG_NAME") or os.environ.get("FREEFALL_DMG_NAME") or f"{PRODUCT_NAME}-macOS.dmg"
-)
+DMG_NAME = os.environ.get("ALBERUNI_DMG_NAME") or os.environ.get("FREEFALL_DMG_NAME") or f"{PRODUCT_NAME}-macOS.dmg"
 APPIMAGE_NAME = (
     os.environ.get("ALBERUNI_APPIMAGE_NAME")
     or os.environ.get("FREEFALL_APPIMAGE_NAME")
@@ -30,9 +28,7 @@ MSI_NAME = (
     os.environ.get("ALBERUNI_MSI_NAME") or os.environ.get("FREEFALL_MSI_NAME") or f"{PRODUCT_NAME}-windows-x64.msi"
 )
 CASK_NAME = os.environ.get("ALBERUNI_CASK_NAME") or os.environ.get("FREEFALL_CASK_NAME") or "alberuni.rb"
-SBOM_NAME = (
-    os.environ.get("ALBERUNI_SBOM_NAME") or os.environ.get("FREEFALL_SBOM_NAME") or "alberuni-sbom.spdx.json"
-)
+SBOM_NAME = os.environ.get("ALBERUNI_SBOM_NAME") or os.environ.get("FREEFALL_SBOM_NAME") or "alberuni-sbom.spdx.json"
 INSTALLERS = (DMG_NAME, APPIMAGE_NAME, MSI_NAME)
 ALLOWED = frozenset(INSTALLERS + (CASK_NAME, SBOM_NAME, "SHA256SUMS"))
 

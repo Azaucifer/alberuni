@@ -44,9 +44,7 @@ UPGRADE_CODE = _braced_guid(
     os.environ.get("ALBERUNI_UPGRADE_CODE") or os.environ.get("FREEFALL_UPGRADE_CODE"),
     "5509B68C-201E-486D-B750-09A684B1ED8A",
 )
-PRODUCT_NAME = (
-    os.environ.get("ALBERUNI_PRODUCT_NAME") or os.environ.get("FREEFALL_PRODUCT_NAME") or "Alberuni"
-)
+PRODUCT_NAME = os.environ.get("ALBERUNI_PRODUCT_NAME") or os.environ.get("FREEFALL_PRODUCT_NAME") or "Alberuni"
 # Paths under the install folder, compared without case.
 REQUIRED_FILES = (
     "freefall.cmd",
@@ -245,7 +243,9 @@ def problems(tables: dict[str, Table]) -> list[str]:
 
     props = {p["Property"]: p["Value"] for p in tables.get("Property", [])}
     if props.get("UpgradeCode", "").upper() != UPGRADE_CODE:
-        out.append(f"UpgradeCode is {props.get('UpgradeCode')!r}, expected {UPGRADE_CODE}: it would not upgrade this product")
+        out.append(
+            f"UpgradeCode is {props.get('UpgradeCode')!r}, expected {UPGRADE_CODE}: it would not upgrade this product"
+        )
     return out
 
 

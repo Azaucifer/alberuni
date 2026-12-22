@@ -269,7 +269,8 @@ def installed(spec: str) -> bool:
     """Sizes only: the hashes were checked when the files were written."""
     folder = model_dir(spec)
     return all(
-        (folder / n).is_file() and (folder / n).stat().st_size == size for n, (_, size, _) in models()[spec].files.items()
+        (folder / n).is_file() and (folder / n).stat().st_size == size
+        for n, (_, size, _) in models()[spec].files.items()
     )
 
 

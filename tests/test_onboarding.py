@@ -181,7 +181,9 @@ def test_first_working_order_and_safe_demo_fallback(monkeypatch):
     choice = onboarding.first_run_choice(Config(), chatgpt_signed_in=lambda: False, probe=lambda: down)
     assert choice.spec == "fake:demo" and choice.source == "fallback"
 
-    vision = onboarding.OllamaStatus(True, "http://127.0.0.1:11434", ["qwen3-vl:4b-instruct"], "qwen3-vl:4b-instruct", "ready")
+    vision = onboarding.OllamaStatus(
+        True, "http://127.0.0.1:11434", ["qwen3-vl:4b-instruct"], "qwen3-vl:4b-instruct", "ready"
+    )
     choice = onboarding.first_run_choice(Config(), chatgpt_signed_in=lambda: False, probe=lambda: vision)
     assert choice.spec == "ollama:qwen3-vl:4b-instruct" and choice.source == "first_working"
 

@@ -555,7 +555,17 @@ def load_config(
     --app-provider`): see `_app_provider`."""
     cfg = Config()
     named: set[str] = set()
-    paths = [Path(path).expanduser()] if path is not None else CONFIG_PATHS
+    if path is not None:
+        paths = [Path(path).expanduser()]
+    else:
+        # The working-directory slot always covers both the Alberuni name and
+        # its legacy Freefall name, even when CONFIG_PATHS names only one.
+        paths = []
+        for p in CONFIG_PATHS:
+            if p in CWD_CONFIGS:
+                paths.extend(c for c in (LEGACY_CWD_CONFIG, CWD_CONFIG) if c not in paths)
+            elif p not in paths:
+                paths.append(p)
     for p in paths:
         if not p.is_file():
             if path is None:

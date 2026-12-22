@@ -253,7 +253,9 @@ def find_codex(config: Any = None, env: dict[str, str] | None = None, home: Path
     if ownership_issue():
         return None
     env = os.environ if env is None else env
-    explicit = (getattr(config, "codex_bin", "") or env.get("ALBERUNI_CODEX_BIN") or env.get("FREEFALL_CODEX_BIN") or "").strip()
+    explicit = (
+        getattr(config, "codex_bin", "") or env.get("ALBERUNI_CODEX_BIN") or env.get("FREEFALL_CODEX_BIN") or ""
+    ).strip()
     if explicit:
         p = os.path.expanduser(explicit)
         return trusted_executable(p) if os.path.isabs(p) else None

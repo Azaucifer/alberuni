@@ -19,7 +19,12 @@ from pathlib import Path
 
 STATUS_FILE = Path("Library/Application Support/Alberuni/readiness.json")
 LEGACY_STATUS_FILE = Path("Library/Application Support/Freefall/readiness.json")
-APP_PLACES = (Path("/Applications/Alberuni.app"), Path("Applications/Alberuni.app"), Path("/Applications/Alberuni.app"), Path("Applications/Alberuni.app"))
+APP_PLACES = (
+    Path("/Applications/Alberuni.app"),
+    Path("Applications/Alberuni.app"),
+    Path("/Applications/Alberuni.app"),
+    Path("Applications/Alberuni.app"),
+)
 SETTINGS = "System Settings > Privacy & Security"
 
 

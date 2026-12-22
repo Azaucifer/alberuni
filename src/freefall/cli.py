@@ -1507,7 +1507,9 @@ def build_parser() -> argparse.ArgumentParser:
 
     o = sub.add_parser("onboard", help="first-run check: local Ollama and your own API key (BYOK)")
     common(o)
-    o.add_argument("--provider", help="your choice: Gemini, OpenRouter, OpenAI, Anthropic, Local, Demo, or vendor:model")
+    o.add_argument(
+        "--provider", help="your choice: Gemini, OpenRouter, OpenAI, Anthropic, Local, Demo, or vendor:model"
+    )
     o.add_argument("--model", help="model for the chosen provider")
     o.add_argument("--json", action="store_true", help="machine-readable output (key names only, never values)")
     o.set_defaults(func=cmd_onboard)

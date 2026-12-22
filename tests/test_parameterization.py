@@ -90,7 +90,12 @@ def test_packaging_defaults_and_overrides_are_present():
         assert needle in wxs, needle
 
     check = (PKG / "check-msi.ps1").read_text(encoding="utf-8")
-    for needle in ('[string] $ProductName = "Alberuni"', '[string] $Manufacturer = "Achanent Private Limited"', "ALBERUNI_PRODUCT_NAME", "FREEFALL_PRODUCT_NAME"):
+    for needle in (
+        '[string] $ProductName = "Alberuni"',
+        '[string] $Manufacturer = "Achanent Private Limited"',
+        "ALBERUNI_PRODUCT_NAME",
+        "FREEFALL_PRODUCT_NAME",
+    ):
         assert needle in check, needle
 
     appimage = (ROOT / "clients/linux/packaging/build-appimage.sh").read_text(encoding="utf-8")
