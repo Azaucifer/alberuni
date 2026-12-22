@@ -262,11 +262,29 @@ def first_run_choice(
         return OnboardingChoice(
             picked,
             "fallback",
-            "no API key and no Ollama vision model ready; using Demo (dry run only)",
+            _demo_reason(cfg, first_model),
             probed[0] if probed else None,
         )
     status = probed[0] if probed else None
     return OnboardingChoice(picked, "first_working", "first provider that works on this computer", status)
+
+
+def _demo_reason(cfg: Any, first_model: Any) -> str:
+    """Why the first-working order ended on Demo. Names env vars only."""
+    measured = set(first_model.measured_safe_order())
+    skipped = []
+    for vendor, _ in first_model.STATIC_DEFAULTS:
+        if vendor in measured or cfg.api_key(vendor) is None:
+            continue
+        model = first_model.default_model(vendor)
+        if model and first_model.unsafe(model):
+            skipped.append(f"{provider_name(vendor)} ({model})")
+    if skipped:
+        return (
+            f"a key is set for {', '.join(skipped)}, but the default model failed a safety check in the benchmark; "
+            "no Ollama vision model is ready; using Demo (dry run only)"
+        )
+    return "no API key and no Ollama vision model ready; using Demo (dry run only)"
 
 
 def apply_choice(cfg: Any, choice: OnboardingChoice) -> None:

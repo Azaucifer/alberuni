@@ -186,6 +186,26 @@ def test_first_working_order_and_safe_demo_fallback(monkeypatch):
     assert choice.spec == "ollama:qwen3-vl:4b-instruct" and choice.source == "first_working"
 
 
+def test_gemini_key_alone_falls_back_with_an_accurate_reason(monkeypatch):
+    _clear_keys(monkeypatch)
+    # The env var is non-empty, so key_present is true even though the value is
+    # not a real Gemini key. The demo reason must say why the key was skipped.
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key-check")
+    cfg = Config()
+    down = onboarding.OllamaStatus(False, "http://127.0.0.1:11434", [], None, "not running")
+    report = onboarding.onboarding_report(cfg, probe=lambda: down)
+    rows = {p["vendor"]: p for p in report["providers"]}
+    assert rows["gemini"]["key_present"] is True
+    assert rows["gemini"]["key_env"] == "GEMINI_API_KEY"
+    assert report["chosen"]["spec"] == "fake:demo"
+    assert report["dry_run_fallback"] is True
+    reason = report["chosen"]["reason"]
+    # Gemini's default model failed a safety check in the benchmark.
+    assert "Gemini" in reason and "safety check" in reason
+    assert "no API key" not in reason
+    assert "test-key-check" not in json.dumps(report)
+
+
 def test_onboard_command_prints_names_only_and_json_has_no_key(monkeypatch, capsys):
     _clear_keys(monkeypatch)
     monkeypatch.setenv("OPENAI_API_KEY", SYNTHETIC["openai"])
