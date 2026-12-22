@@ -3,3 +3,4 @@ Makefile text eol=lf
 scripts/ci/*.py text eol=lf
 *.py text eol=lf
 src/freefall/safety/egress.py -text
+*.desktop text eol=lf
