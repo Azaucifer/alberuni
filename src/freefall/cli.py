@@ -1505,6 +1505,13 @@ def build_parser() -> argparse.ArgumentParser:
     d.add_argument("--stt-language", metavar="CODE", help=STT_LANGUAGE_HELP)
     d.set_defaults(func=cmd_doctor)
 
+    o = sub.add_parser("onboard", help="first-run check: local Ollama and your own API key (BYOK)")
+    common(o)
+    o.add_argument("--provider", help="your choice: Gemini, OpenRouter, OpenAI, Anthropic, Local, Demo, or vendor:model")
+    o.add_argument("--model", help="model for the chosen provider")
+    o.add_argument("--json", action="store_true", help="machine-readable output (key names only, never values)")
+    o.set_defaults(func=cmd_onboard)
+
     m = sub.add_parser("models", help="list a provider's public models (OpenRouter, Vercel AI Gateway); no key is sent")
     m.add_argument("--config", help="TOML config path")
     m.add_argument("--provider", dest="catalog_vendor", required=True, choices=["openrouter", "vercel"])
@@ -1921,6 +1928,24 @@ def cmd_speech_model(args):
         print(f"error {exc}", flush=True)
         return 1
     print("ready", flush=True)
+    return 0
+
+
+def cmd_onboard(args) -> int:
+    """First-run helper: checks local Ollama and BYOK key env vars, then names the model."""
+    from . import onboarding
+
+    cfg = _config_from_args(args)
+    try:
+        report = onboarding.onboarding_report(cfg, explicit_provider=args.provider, explicit_model=args.model)
+    except ValueError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    if args.json:
+        print(json.dumps(report, ensure_ascii=True))
+        return 0
+    for line in onboarding.report_lines(report):
+        print_report(line, rest="  ")
     return 0
 
 

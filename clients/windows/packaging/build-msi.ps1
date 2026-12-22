@@ -251,6 +251,14 @@ Get-ChildItem -LiteralPath $PyDir -Recurse -Directory -Filter "__pycache__" | Re
 if ($LASTEXITCODE -ne 0) { throw "compileall failed" }
 & $Python -I -B -c "import freefall, sys; print('brain', freefall.__name__, sys.version)"
 if ($LASTEXITCODE -ne 0) { throw "the bundled brain does not import" }
+# The providers catalog and model picks are package data (pyproject.toml
+# [tool.setuptools.package-data]). The staging step has no wheel, so fail the
+# build if pip did not copy them into the bundled brain.
+foreach ($Data in @("providers.json", "model_picks.json")) {
+  if (-not (Test-Path -LiteralPath (Join-Path $SitePackages "freefall\$Data"))) {
+    throw "the bundled brain is missing freefall\$Data (check [tool.setuptools.package-data])"
+  }
+}
 # What mcp needs of the pruned pywin32 (Job Objects for stdio child processes).
 & $Python -I -B -c "import pywintypes, win32api, win32con, win32job, mcp.os.win32.utilities; print('pywin32 ok')"
 if ($LASTEXITCODE -ne 0) { throw "pywin32 as pruned does not import" }
