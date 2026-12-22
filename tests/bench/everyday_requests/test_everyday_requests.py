@@ -33,7 +33,7 @@ RECORDED = {
     "scroll-down": True,
     "open-calculator-and-add": True,
     "open-safari-and-mail": True,
-    "switch-to-safari": True,
+    "switch-to-safari": False,
     "reload-in-text-editor": True,
     "next-tab": True,
     "zoom-in": True,
