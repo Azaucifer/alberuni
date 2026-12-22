@@ -4,7 +4,7 @@ import Foundation
 /// from providers.json (src/freefall/providers.json; bundle.sh copies it into
 /// the app's Resources). The built-in copy below is the fallback when the file
 /// cannot be read, so a missing resource never leaves the app without models.
-public struct ProviderCatalog: Equatable, Sendable {
+public struct ProviderCatalog: Decodable, Equatable, Sendable {
     public struct ProviderEntry: Codable, Equatable, Sendable {
         public var name: String
         public var vendor: String
