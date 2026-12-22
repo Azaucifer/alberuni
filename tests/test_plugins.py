@@ -150,6 +150,30 @@ def test_licensing_is_discovery_only_and_outside_egress(monkeypatch):
     assert not egress.is_local("provider", "acme-license:m", cfg)
     with pytest.raises(ValueError, match="not allowed"):
         egress.check("provider", "acme-license:m", cfg)
+    # Licensing is discovery only: it has no enforcement calls and no
+    # other registry or safety module reads its plugin group.
+    import ast
+
+    tree = ast.parse(Path(licensing.__file__).read_text(encoding="utf-8"))
+    imported = sorted(
+        (n.module or "", alias.name)
+        for n in ast.walk(tree)
+        if isinstance(n, ast.ImportFrom)
+        for alias in n.names
+    )
+    assert imported == [("", "plugins"), ("__future__", "annotations"), ("typing", "Any")]
+    assert not any(isinstance(n, ast.Import) for n in ast.walk(tree))
+    import inspect
+
+    public = {name for name, obj in vars(licensing).items() if not name.startswith("_") and inspect.isfunction(obj)}
+    assert public == {"discovered", "names"}
+    for lookup in (
+        lambda: get_decider("acme-license:fast", cfg),
+        lambda: make_stt("acme-license:fast", cfg),
+        lambda: make_backend("acme-license:fast", cfg),
+    ):
+        with pytest.raises((ConfigError, ValueError)):
+            lookup()
     # The egress module neither imports nor names licensing.
     source = Path(egress.__file__).read_text(encoding="utf-8").lower()
     assert "licensing" not in source

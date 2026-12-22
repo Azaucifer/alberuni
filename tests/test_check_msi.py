@@ -317,6 +317,14 @@ def test_ci_and_release_check_the_tables_before_installing():
         assert job.index('throw "the MSI is incomplete', at) < job.index("check-msi.ps1"), name
 
 
+def test_the_msi_identity_and_staged_catalog_checks():
+    assert check_msi.UPGRADE_CODE == "{5509B68C-201E-486D-B750-09A684B1ED8A}"
+    script = (ROOT / "clients/windows/packaging/build-msi.ps1").read_text(encoding="utf-8")
+    assert '[string] $UpgradeCode = "5509B68C-201E-486D-B750-09A684B1ED8A"' in script
+    assert 'foreach ($Data in @("providers.json", "model_picks.json"))' in script
+    assert 'Join-Path $SitePackages "freefall\\$Data"' in script
+
+
 def test_the_build_links_the_c_runtime_in_and_checks_the_client():
     script = (ROOT / "clients/windows/packaging/build-msi.ps1").read_text(encoding="utf-8")
     flags = re.search(r'\$env:RUSTFLAGS = "([^"]*)"', script).group(1)

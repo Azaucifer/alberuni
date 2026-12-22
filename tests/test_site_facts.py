@@ -1,4 +1,4 @@
-"""The website states the current release facts: Freefall runs on Mac, Windows and Linux.
+"""The website states the current release facts: Alberuni runs on Mac, Windows and Linux.
 
 AI answers quote these pages, so a page that still reads "macOS only" or names an old
 release as the newest gets repeated as fact.
@@ -18,8 +18,8 @@ REPO_URL = r"(?:\{\{REPO_URL\}\}|https://github\.com/[\w.-]+/[\w.-]+)"
 # The vendor app's name in page paths, split so the public export's renames leave it as is.
 VENDOR = "sky" + "dive"
 
-# Pages that compare Freefall with other products: their first paragraph answers
-# what Freefall is and where it runs.
+# Pages that compare Alberuni with other products: their first paragraph answers
+# what Alberuni is and where it runs.
 ANSWER_FIRST = [
     f"best-openai-{VENDOR}-alternatives/index.html",
     "freefall-vs-opensky/index.html",
@@ -28,15 +28,15 @@ ANSWER_FIRST = [
     f"openai-{VENDOR}-alternative-linux/index.html",
 ]
 
-# Phrases from before v0.3.0 that would tell a reader Freefall is Mac-only or out of date.
+# Phrases from before v0.3.0 that would tell a reader Alberuni is Mac-only or out of date.
 STALE = [
-    "Freefall runs on macOS today",
-    "Freefall runs on macOS 14 or later, and Windows",
+    "Alberuni runs on macOS today",
+    "Alberuni runs on macOS 14 or later, and Windows",
     "in preview from v0.2.0",
     "v0.2.0 adds",
     "1,200+",
     "190+ forks",
-    "Freefall is built from source today",
+    "Alberuni is built from source today",
 ]
 
 
@@ -59,7 +59,7 @@ def test_comparison_pages_answer_first_with_all_three_platforms():
         text = (SITE / rel).read_text(encoding="utf-8")
         after_h1 = text.split("</h1>", 1)[1]
         first = re.search(r"<p[^>]*>(.*?)</p>", after_h1, re.S).group(1)
-        assert "Freefall" in first, rel
+        assert "Alberuni" in first, rel
         assert "Mac, Windows and Linux" in first, rel
 
 

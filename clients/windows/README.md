@@ -1,4 +1,4 @@
-# Freefall for Windows
+# Alberuni for Windows
 
 The Windows client: the shared Rust core (`../core`) plus real Windows
 backends. One binary, `freefall-windows`, talks to the brain over the loopback
@@ -62,7 +62,7 @@ the agent) applies while commands run or the agent holds a key or button,
 and not in background or guide mode, as in the macOS app: the rest of the
 batch never runs and held keys are let go.
 
-Esc twice may not reach Freefall while a window running as administrator
+Esc twice may not reach Alberuni while a window running as administrator
 has focus: Windows does not pass input meant for an elevated window to a
 non-elevated process's hooks. Click a normal window first, or close the
 terminal running `freefall-windows`. The client says so before the first frame.
@@ -115,7 +115,7 @@ particular apps, Windows versions and display configurations.
 
 ## Packaging
 
-`packaging/build-msi.ps1` builds `Freefall-<version>-x64.msi` (WiX 5, pinned):
+`packaging/build-msi.ps1` builds `Alberuni-<version>-x64.msi` (WiX 5, pinned):
 the release client in `bin\` (added to PATH), the python.org Windows
 embeddable Python in `brain\python\` (version and SHA-256 pinned in the
 script), the brain and its dependencies next to it, `freefall-brain.cmd`
@@ -146,7 +146,7 @@ and `freefall-windows` both work by name in a new terminal (public #1105).
   client acts on nothing the brain sends (no command, element table or
   confirmation reply), and without it the run stops with "brain not
   verified" before any frame. The token never crosses the socket. If another
-  program (not a Freefall brain) holds the asked port, the client starts its
+  program (not an Alberuni brain) holds the asked port, the client starts its
   brain on the next free one, up to 10 ports on. A brain started by hand
   (`freefall-brain.cmd`, no token) is used as it is, and the run prints
   "brain not verified: this launch did not start the brain".
@@ -178,9 +178,9 @@ and `freefall-windows` both work by name in a new terminal (public #1105).
   config". `freefall-brain.cmd` run by hand does not add the flag.
 
 - **What a user sees.** The installer shows the license, its progress and a
-  last page that says where Freefall was installed and that it is in the
+  last page that says where Alberuni was installed and that it is in the
   Start menu (WiX's UI extension, pinned to the WiX version). The Start menu
-  entry "Freefall" (all users) runs `freefall.cmd`. It first says that the
+  entry "Alberuni" (all users) runs `freefall.cmd`. It first says that the
   Windows preview plans each task and shows what it would do, and does not
   click or type yet. It starts the brain in its own minimized window through
   `freefall-brain.cmd`, unless a brain already answers. It waits up to a
@@ -188,7 +188,7 @@ and `freefall-windows` both work by name in a new terminal (public #1105).
   task: fake backends, so the check installs no input hooks and captures no
   screen), then asks for tasks and runs each one with `freefall-windows` in
   dry-run. `cmd.exe` runs both launchers, so no new program ships for them;
-  the build writes them with CRLF line ends. Apps and features lists Freefall
+  the build writes them with CRLF line ends. Apps and features lists Alberuni
   with links to the project and its issues, and removes it.
 - **Package check.** Before installing anything, the `msi` CI job and the
   release job run `scripts/ci/check_msi.py tables` on the built MSI. It reads
